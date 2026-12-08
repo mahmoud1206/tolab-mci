@@ -57,6 +57,14 @@
           class="w-full rounded-xl bg-slate-900/90 border border-slate-700 px-4 py-2.5 text-white focus:outline-none focus:border-violet-500" />
       </div>
 
+      <div class="flex items-center justify-between rounded-xl bg-slate-900/80 border border-slate-700/80 px-3.5 py-2.5">
+        <div>
+          <div class="text-xs font-semibold text-slate-200">إجبار الاتصال عبر TURN فقط</div>
+          <div class="text-[11px] text-slate-400">مفيد لو الشبكة بتمنع الاتصال المباشر</div>
+        </div>
+        <input id="forceRelayToggle" type="checkbox" checked class="w-4 h-4 accent-violet-500 cursor-pointer" />
+      </div>
+
       <div class="grid grid-cols-1 gap-3 pt-1">
         <button id="createRoomBtn"
           class="w-full rounded-xl bg-violet-600 hover:bg-violet-500 transition py-3 font-semibold text-white shadow-lg">
@@ -96,6 +104,13 @@
           </button>
         </div>
         <span id="streamStatus" class="text-xs text-slate-400">في انتظار بدء البث...</span>
+      </div>
+
+      <div class="glass rounded-xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300">
+        <div>مسار الشبكة: <span id="transportModeLabel" class="font-mono text-violet-300">TURN فقط</span></div>
+        <div>حالة ICE: <span id="iceStateLabel" class="font-mono text-amber-300">new</span></div>
+        <div>الإشارة: <span id="sigStateLabel" class="font-mono text-sky-300">stable</span></div>
+        <div>حالة الفيديو: <span id="videoDiagLabel" class="font-mono text-slate-400">بانتظار إطارات</span></div>
       </div>
 
       <div id="videoContainer" class="relative flex-1 min-h-[300px] md:min-h-[420px] bg-black rounded-2xl overflow-hidden border border-slate-800 flex items-center justify-center">
@@ -179,41 +194,44 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
 
-    const rtcConfig = {
-      iceServers: [
-        { urls: "stun:stun.relay.metered.ca:80" },
-        {
-          urls: "turn:global.relay.metered.ca:80",
-          username: "394ea417ba3d1c0ea31a712b",
-          credential: "pBZX6Uq1xQEUGPNV"
-        },
-        {
-          urls: "turn:global.relay.metered.ca:80?transport=tcp",
-          username: "394ea417ba3d1c0ea31a712b",
-          credential: "pBZX6Uq1xQEUGPNV"
-        },
-        {
-          urls: "turn:global.relay.metered.ca:443",
-          username: "394ea417ba3d1c0ea31a712b",
-          credential: "pBZX6Uq1xQEUGPNV"
-        },
-        {
-          urls: "turns:global.relay.metered.ca:443?transport=tcp",
-          username: "394ea417ba3d1c0ea31a712b",
-          credential: "pBZX6Uq1xQEUGPNV"
-        }
-      ]
-    };
+    const turnServers = [
+      { urls: "stun:stun.relay.metered.ca:80" },
+      {
+        urls: "turn:global.relay.metered.ca:80",
+        username: "394ea417ba3d1c0ea31a712b",
+        credential: "pBZX6Uq1xQEUGPNV"
+      },
+      {
+        urls: "turn:global.relay.metered.ca:80?transport=tcp",
+        username: "394ea417ba3d1c0ea31a712b",
+        credential: "pBZX6Uq1xQEUGPNV"
+      },
+      {
+        urls: "turn:global.relay.metered.ca:443",
+        username: "394ea417ba3d1c0ea31a712b",
+        credential: "pBZX6Uq1xQEUGPNV"
+      },
+      {
+        urls: "turns:global.relay.metered.ca:443?transport=tcp",
+        username: "394ea417ba3d1c0ea31a712b",
+        credential: "pBZX6Uq1xQEUGPNV"
+      }
+    ];
 
     const statusBar = document.getElementById("statusBar");
     const lobbyScreen = document.getElementById("lobbyScreen");
     const roomScreen = document.getElementById("roomScreen");
     const userNameInput = document.getElementById("userNameInput");
+    const forceRelayToggle = document.getElementById("forceRelayToggle");
     const roomCodeInput = document.getElementById("roomCodeInput");
     const createRoomBtn = document.getElementById("createRoomBtn");
     const joinRoomBtn = document.getElementById("joinRoomBtn");
     const activeRoomCodeEl = document.getElementById("activeRoomCode");
     const copyInviteBtn = document.getElementById("copyInviteBtn");
+    const transportModeLabel = document.getElementById("transportModeLabel");
+    const iceStateLabel = document.getElementById("iceStateLabel");
+    const sigStateLabel = document.getElementById("sigStateLabel");
+    const videoDiagLabel = document.getElementById("videoDiagLabel");
     const hostControls = document.getElementById("hostControls");
     const viewerBadge = document.getElementById("viewerBadge");
     const startShareBtn = document.getElementById("startShareBtn");
@@ -233,11 +251,95 @@
     let currentUser = null;
     let currentRoomId = null;
     let isHost = false;
+    let forceTurnOnly = true;
     let localStream = null;
     let peerConnection = null;
+    let inboundStream = null;
+    let pendingCandidates = [];
+    let remoteDescriptionSet = false;
+    let appliedOfferSdp = null;
+    let appliedAnswerSdp = null;
     let unsubRoom = null;
     let unsubMessages = null;
     let unsubReactions = null;
+    let unsubRemoteCandidates = null;
+
+    function buildRtcConfig() {
+      return {
+        iceServers: turnServers,
+        iceTransportPolicy: forceTurnOnly ? "relay" : "all"
+      };
+    }
+
+    function updateVideoDiagnostics() {
+      const w = remoteVideo.videoWidth || 0;
+      const h = remoteVideo.videoHeight || 0;
+      const rs = remoteVideo.readyState;
+      if (w > 0 && h > 0 && rs >= 2) {
+        videoDiagLabel.textContent = `${w}x${h} (نشط)`;
+        videoDiagLabel.className = "font-mono text-emerald-300";
+      } else if (remoteVideo.srcObject) {
+        videoDiagLabel.textContent = `بانتظار إطارات (0x0 / ready:${rs})`;
+        videoDiagLabel.className = "font-mono text-rose-300";
+      } else {
+        videoDiagLabel.textContent = "لا يوجد بث";
+        videoDiagLabel.className = "font-mono text-slate-400";
+      }
+    }
+
+    function attachIceListeners(pc) {
+      iceStateLabel.textContent = pc.iceConnectionState;
+      sigStateLabel.textContent = pc.signalingState;
+
+      pc.onsignalingstatechange = () => {
+        sigStateLabel.textContent = pc.signalingState;
+      };
+
+      pc.oniceconnectionstatechange = () => {
+        const state = pc.iceConnectionState;
+        iceStateLabel.textContent = state;
+        if (state === "connected" || state === "completed") {
+          iceStateLabel.className = "font-mono text-emerald-300";
+          updateVideoDiagnostics();
+        } else if (state === "failed" || state === "disconnected") {
+          iceStateLabel.className = "font-mono text-rose-300";
+          streamStatus.textContent = forceTurnOnly
+            ? "تعذر الاتصال عبر TURN — جرّب إلغاء إجبار TURN أو فحص الشبكة"
+            : "انقطع اتصال الشبكة — أعد المحاولة";
+        } else {
+          iceStateLabel.className = "font-mono text-amber-300";
+        }
+      };
+    }
+
+    async function flushPendingCandidates(pc) {
+      if (!remoteDescriptionSet || !pc) return;
+      while (pendingCandidates.length > 0) {
+        const cand = pendingCandidates.shift();
+        try {
+          await pc.addIceCandidate(new RTCIceCandidate(cand));
+        } catch (e) {
+          console.error(e);
+        }
+      }
+    }
+
+    async function handleIncomingCandidate(pc, candData) {
+      if (!pc) return;
+      if (remoteDescriptionSet && pc.remoteDescription) {
+        try {
+          await pc.addIceCandidate(new RTCIceCandidate(candData));
+        } catch (e) {
+          console.error(e);
+        }
+      } else {
+        pendingCandidates.push(candData);
+      }
+    }
+
+    remoteVideo.addEventListener("loadedmetadata", updateVideoDiagnostics);
+    remoteVideo.addEventListener("canplay", updateVideoDiagnostics);
+    remoteVideo.addEventListener("playing", updateVideoDiagnostics);
 
     const urlParams = new URLSearchParams(window.location.search);
     const prefilledRoom = urlParams.get("room");
@@ -330,11 +432,16 @@
         statusBar.textContent = "انتظر ثوانٍ حتى يكتمل الاتصال بـ Firebase.";
         return;
       }
+      forceTurnOnly = Boolean(forceRelayToggle.checked);
+      transportModeLabel.textContent = forceTurnOnly ? "TURN فقط (relay)" : "تلقائي (STUN + TURN)";
+
       currentRoomId = roomId;
       isHost = hostFlag;
       activeRoomCodeEl.textContent = roomId;
       lobbyScreen.classList.add("hidden");
       roomScreen.classList.remove("hidden");
+
+      const roomRef = doc(db, "rooms", roomId);
 
       if (isHost) {
         hostControls.classList.remove("hidden");
@@ -349,18 +456,20 @@
         placeholderTitle.textContent = "في انتظار بدء البث";
         placeholderDesc.textContent = "أنت في وضع المشاهدة فقط؛ سيظهر البث تلقائياً بمجرد أن يبدأ المضيف مشاركة الشاشة.";
         remoteVideo.controls = false;
-        await setupViewerPeer(doc(db, "rooms", roomId));
+        await setupViewerPeer(roomRef);
       }
-
-      const roomRef = doc(db, "rooms", roomId);
 
       unsubRoom = onSnapshot(roomRef, async (snap) => {
         if (!snap.exists()) return;
         const data = snap.data();
 
-        if (!isHost && peerConnection && data.offer && !peerConnection.currentRemoteDescription) {
+        if (!isHost && data.offer && data.offer.sdp && data.offer.sdp !== appliedOfferSdp) {
+          appliedOfferSdp = data.offer.sdp;
           streamStatus.textContent = "جاري استقبال البث من المضيف...";
+          await setupViewerPeer(roomRef);
           await peerConnection.setRemoteDescription(new RTCSessionDescription(data.offer));
+          remoteDescriptionSet = true;
+          await flushPendingCandidates(peerConnection);
           const answer = await peerConnection.createAnswer();
           await peerConnection.setLocalDescription(answer);
           await updateDoc(roomRef, {
@@ -368,9 +477,12 @@
           });
         }
 
-        if (isHost && peerConnection && data.answer && !peerConnection.currentRemoteDescription) {
+        if (isHost && peerConnection && data.answer && data.answer.sdp && data.answer.sdp !== appliedAnswerSdp) {
+          appliedAnswerSdp = data.answer.sdp;
           streamStatus.textContent = "تم الاتصال بالمشاهد — البث شغال";
           await peerConnection.setRemoteDescription(new RTCSessionDescription(data.answer));
+          remoteDescriptionSet = true;
+          await flushPendingCandidates(peerConnection);
         }
       });
 
@@ -403,7 +515,16 @@
       if (peerConnection) {
         peerConnection.close();
       }
-      peerConnection = new RTCPeerConnection(rtcConfig);
+      if (unsubRemoteCandidates) {
+        unsubRemoteCandidates();
+        unsubRemoteCandidates = null;
+      }
+      pendingCandidates = [];
+      remoteDescriptionSet = false;
+      appliedAnswerSdp = null;
+
+      peerConnection = new RTCPeerConnection(buildRtcConfig());
+      attachIceListeners(peerConnection);
       stream.getTracks().forEach((track) => peerConnection.addTrack(track, stream));
 
       const candidatesCol = collection(roomRef, "hostCandidates");
@@ -418,18 +539,15 @@
       await setDoc(roomRef, {
         hostId: currentUser.uid,
         offer: { type: offer.type, sdp: offer.sdp },
+        answer: null,
         updatedAt: serverTimestamp()
       }, { merge: true });
 
       const viewerCandidatesCol = collection(roomRef, "viewerCandidates");
-      onSnapshot(viewerCandidatesCol, (snapshot) => {
+      unsubRemoteCandidates = onSnapshot(viewerCandidatesCol, (snapshot) => {
         snapshot.docChanges().forEach(async (change) => {
           if (change.type === "added") {
-            try {
-              await peerConnection.addIceCandidate(new RTCIceCandidate(change.doc.data()));
-            } catch (e) {
-              console.error(e);
-            }
+            await handleIncomingCandidate(peerConnection, change.doc.data());
           }
         });
       });
@@ -439,14 +557,38 @@
       if (peerConnection) {
         peerConnection.close();
       }
-      peerConnection = new RTCPeerConnection(rtcConfig);
-      const inboundStream = new MediaStream();
+      if (unsubRemoteCandidates) {
+        unsubRemoteCandidates();
+        unsubRemoteCandidates = null;
+      }
+      pendingCandidates = [];
+      remoteDescriptionSet = false;
+
+      peerConnection = new RTCPeerConnection(buildRtcConfig());
+      attachIceListeners(peerConnection);
+      peerConnection.addTransceiver("video", { direction: "recvonly" });
+      peerConnection.addTransceiver("audio", { direction: "recvonly" });
+
+      inboundStream = new MediaStream();
       remoteVideo.srcObject = inboundStream;
+      updateVideoDiagnostics();
 
       peerConnection.ontrack = async (event) => {
-        event.streams[0].getTracks().forEach((track) => inboundStream.addTrack(track));
+        if (event.streams && event.streams[0]) {
+          event.streams[0].getTracks().forEach((track) => {
+            if (!inboundStream.getTracks().some((t) => t.id === track.id)) {
+              inboundStream.addTrack(track);
+            }
+          });
+        } else if (event.track) {
+          if (!inboundStream.getTracks().some((t) => t.id === event.track.id)) {
+            inboundStream.addTrack(event.track);
+          }
+        }
+        remoteVideo.srcObject = inboundStream;
         placeholderOverlay.classList.add("hidden");
         streamStatus.textContent = "البث المباشر شغال الآن";
+        updateVideoDiagnostics();
         try {
           await remoteVideo.play();
         } catch (_) {
@@ -469,14 +611,10 @@
       };
 
       const hostCandidatesCol = collection(roomRef, "hostCandidates");
-      onSnapshot(hostCandidatesCol, (snapshot) => {
+      unsubRemoteCandidates = onSnapshot(hostCandidatesCol, (snapshot) => {
         snapshot.docChanges().forEach(async (change) => {
           if (change.type === "added") {
-            try {
-              await peerConnection.addIceCandidate(new RTCIceCandidate(change.doc.data()));
-            } catch (e) {
-              console.error(e);
-            }
+            await handleIncomingCandidate(peerConnection, change.doc.data());
           }
         });
       });
@@ -517,6 +655,7 @@
         startShareBtn.disabled = true;
         stopShareBtn.disabled = false;
         streamStatus.textContent = "جاري تجهيز رابط البث...";
+        updateVideoDiagnostics();
 
         const roomRef = doc(db, "rooms", currentRoomId);
         await setupHostPeer(roomRef, localStream);
@@ -539,11 +678,21 @@
         peerConnection.close();
         peerConnection = null;
       }
+      if (unsubRemoteCandidates) {
+        unsubRemoteCandidates();
+        unsubRemoteCandidates = null;
+      }
+      inboundStream = null;
+      pendingCandidates = [];
+      remoteDescriptionSet = false;
       remoteVideo.srcObject = null;
       placeholderOverlay.classList.remove("hidden");
       startShareBtn.disabled = false;
       stopShareBtn.disabled = true;
       streamStatus.textContent = "تم إيقاف البث.";
+      iceStateLabel.textContent = "closed";
+      sigStateLabel.textContent = "closed";
+      updateVideoDiagnostics();
     }
 
     stopShareBtn.addEventListener("click", stopSharing);
