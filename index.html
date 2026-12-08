@@ -30,6 +30,13 @@
       0% { transform: translateY(0) scale(0.8); opacity: 1; }
       100% { transform: translateY(-220px) scale(1.35); opacity: 0; }
     }
+    #videoContainer:fullscreen {
+      width: 100vw;
+      height: 100vh;
+      border-radius: 0;
+      border: none;
+      background: #000;
+    }
   </style>
 </head>
 <body class="flex flex-col">
@@ -91,18 +98,24 @@
         <span id="streamStatus" class="text-xs text-slate-400">في انتظار بدء البث...</span>
       </div>
 
-      <div class="relative flex-1 min-h-[300px] md:min-h-[420px] bg-black rounded-2xl overflow-hidden border border-slate-800 flex items-center justify-center">
-        <video id="remoteVideo" autoplay playsinline controls class="w-full h-full object-contain bg-black"></video>
-        <div id="placeholderOverlay" class="absolute inset-0 flex flex-col items-center justify-center text-center p-6 bg-slate-950/80">
-          <p class="text-lg font-semibold text-slate-200 mb-1">الشاشة جاهزة للمشاهدة</p>
-          <p class="text-xs text-slate-400 max-w-md">
-            لو أنت المضيف، اضغط "ابدأ بث الشاشة" واختر تبويب المسلسل مع تفعيل "مشاركة صوت علامة التبويب".
+      <div id="videoContainer" class="relative flex-1 min-h-[300px] md:min-h-[420px] bg-black rounded-2xl overflow-hidden border border-slate-800 flex items-center justify-center">
+        <video id="remoteVideo" autoplay playsinline class="w-full h-full object-contain bg-black"></video>
+
+        <button id="fullscreenBtn" type="button" title="تكبير الشاشة"
+          class="absolute bottom-3 left-3 z-20 rounded-xl bg-slate-900/85 hover:bg-slate-800 border border-slate-600/80 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur transition">
+          ⛶ تكبير الشاشة
+        </button>
+
+        <div id="placeholderOverlay" class="absolute inset-0 z-10 flex flex-col items-center justify-center text-center p-6 bg-slate-950/80">
+          <p id="placeholderTitle" class="text-lg font-semibold text-slate-200 mb-1">الشاشة جاهزة للمشاهدة</p>
+          <p id="placeholderDesc" class="text-xs text-slate-400 max-w-md">
+            في انتظار بدء البث من المضيف...
           </p>
         </div>
       </div>
 
       <div class="glass rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex flex-wrap items-center gap-2">
+        <div id="hostControls" class="hidden flex-wrap items-center gap-2">
           <button id="startShareBtn"
             class="rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 text-sm font-semibold transition">
             ابدأ بث الشاشة
@@ -111,6 +124,10 @@
             class="rounded-xl bg-rose-600/80 hover:bg-rose-600 disabled:opacity-40 text-white px-4 py-2 text-sm font-semibold transition">
             إيقاف البث
           </button>
+        </div>
+
+        <div id="viewerBadge" class="text-xs text-slate-400">
+          وضع المشاهدة
         </div>
 
         <div class="flex items-center gap-1.5 text-xl">
@@ -164,8 +181,27 @@
 
     const rtcConfig = {
       iceServers: [
-        { urls: "stun:stun.l.google.com:19302" },
-        { urls: "stun:stun1.l.google.com:19302" }
+        { urls: "stun:stun.relay.metered.ca:80" },
+        {
+          urls: "turn:global.relay.metered.ca:80",
+          username: "394ea417ba3d1c0ea31a712b",
+          credential: "pBZX6Uq1xQEUGPNV"
+        },
+        {
+          urls: "turn:global.relay.metered.ca:80?transport=tcp",
+          username: "394ea417ba3d1c0ea31a712b",
+          credential: "pBZX6Uq1xQEUGPNV"
+        },
+        {
+          urls: "turn:global.relay.metered.ca:443",
+          username: "394ea417ba3d1c0ea31a712b",
+          credential: "pBZX6Uq1xQEUGPNV"
+        },
+        {
+          urls: "turns:global.relay.metered.ca:443?transport=tcp",
+          username: "394ea417ba3d1c0ea31a712b",
+          credential: "pBZX6Uq1xQEUGPNV"
+        }
       ]
     };
 
@@ -178,10 +214,16 @@
     const joinRoomBtn = document.getElementById("joinRoomBtn");
     const activeRoomCodeEl = document.getElementById("activeRoomCode");
     const copyInviteBtn = document.getElementById("copyInviteBtn");
+    const hostControls = document.getElementById("hostControls");
+    const viewerBadge = document.getElementById("viewerBadge");
     const startShareBtn = document.getElementById("startShareBtn");
     const stopShareBtn = document.getElementById("stopShareBtn");
+    const videoContainer = document.getElementById("videoContainer");
     const remoteVideo = document.getElementById("remoteVideo");
+    const fullscreenBtn = document.getElementById("fullscreenBtn");
     const placeholderOverlay = document.getElementById("placeholderOverlay");
+    const placeholderTitle = document.getElementById("placeholderTitle");
+    const placeholderDesc = document.getElementById("placeholderDesc");
     const streamStatus = document.getElementById("streamStatus");
     const messagesBox = document.getElementById("messagesBox");
     const chatForm = document.getElementById("chatForm");
@@ -257,9 +299,35 @@
       messagesBox.scrollTop = messagesBox.scrollHeight;
     }
 
+    async function toggleFullscreen() {
+      try {
+        if (!document.fullscreenElement) {
+          if (videoContainer.requestFullscreen) {
+            await videoContainer.requestFullscreen();
+          } else if (remoteVideo.webkitEnterFullscreen) {
+            remoteVideo.webkitEnterFullscreen();
+          }
+        } else if (document.exitFullscreen) {
+          await document.exitFullscreen();
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    fullscreenBtn.addEventListener("click", toggleFullscreen);
+
+    document.addEventListener("fullscreenchange", () => {
+      if (document.fullscreenElement) {
+        fullscreenBtn.textContent = "✕ تصغير الشاشة";
+      } else {
+        fullscreenBtn.textContent = "⛶ تكبير الشاشة";
+      }
+    });
+
     async function enterRoom(roomId, hostFlag) {
       if (!currentUser) {
-        alert("انتظر ثوانٍ حتى يكتمل الاتصال بـ Firebase.");
+        statusBar.textContent = "انتظر ثوانٍ حتى يكتمل الاتصال بـ Firebase.";
         return;
       }
       currentRoomId = roomId;
@@ -268,11 +336,23 @@
       lobbyScreen.classList.add("hidden");
       roomScreen.classList.remove("hidden");
 
-      const roomRef = doc(db, "rooms", roomId);
-
-      if (!isHost) {
-        await setupViewerPeer(roomRef);
+      if (isHost) {
+        hostControls.classList.remove("hidden");
+        hostControls.classList.add("flex");
+        viewerBadge.textContent = "وضع البث (المضيف)";
+        placeholderTitle.textContent = "الشاشة جاهزة للبث";
+        placeholderDesc.textContent = 'اضغط "ابدأ بث الشاشة" واختر تبويب المسلسل مع تفعيل "مشاركة صوت علامة التبويب".';
+      } else {
+        hostControls.classList.add("hidden");
+        hostControls.classList.remove("flex");
+        viewerBadge.textContent = "وضع المشاهدة فقط";
+        placeholderTitle.textContent = "في انتظار بدء البث";
+        placeholderDesc.textContent = "أنت في وضع المشاهدة فقط؛ سيظهر البث تلقائياً بمجرد أن يبدأ المضيف مشاركة الشاشة.";
+        remoteVideo.controls = false;
+        await setupViewerPeer(doc(db, "rooms", roomId));
       }
+
+      const roomRef = doc(db, "rooms", roomId);
 
       unsubRoom = onSnapshot(roomRef, async (snap) => {
         if (!snap.exists()) return;
@@ -320,6 +400,9 @@
     }
 
     async function setupHostPeer(roomRef, stream) {
+      if (peerConnection) {
+        peerConnection.close();
+      }
       peerConnection = new RTCPeerConnection(rtcConfig);
       stream.getTracks().forEach((track) => peerConnection.addTrack(track, stream));
 
@@ -353,14 +436,29 @@
     }
 
     async function setupViewerPeer(roomRef) {
+      if (peerConnection) {
+        peerConnection.close();
+      }
       peerConnection = new RTCPeerConnection(rtcConfig);
       const inboundStream = new MediaStream();
       remoteVideo.srcObject = inboundStream;
 
-      peerConnection.ontrack = (event) => {
+      peerConnection.ontrack = async (event) => {
         event.streams[0].getTracks().forEach((track) => inboundStream.addTrack(track));
         placeholderOverlay.classList.add("hidden");
         streamStatus.textContent = "البث المباشر شغال الآن";
+        try {
+          await remoteVideo.play();
+        } catch (_) {
+          remoteVideo.muted = true;
+          await remoteVideo.play().catch(() => {});
+          streamStatus.textContent = "البث شغال — اضغط على الفيديو لتفعيل الصوت";
+          remoteVideo.onclick = () => {
+            remoteVideo.muted = false;
+            remoteVideo.play().catch(() => {});
+            streamStatus.textContent = "البث المباشر شغال الآن";
+          };
+        }
       };
 
       const viewerCandidatesCol = collection(roomRef, "viewerCandidates");
@@ -396,12 +494,12 @@
     joinRoomBtn.addEventListener("click", async () => {
       const code = roomCodeInput.value.trim().toUpperCase();
       if (code.length < 4) {
-        alert("اكتب كود الغرفة بشكل صحيح.");
+        statusBar.textContent = "اكتب كود الغرفة بشكل صحيح.";
         return;
       }
       const snap = await getDoc(doc(db, "rooms", code));
       if (!snap.exists()) {
-        alert("الغرفة دي مش موجودة أو الكود غلط.");
+        statusBar.textContent = "الغرفة دي مش موجودة أو الكود غلط.";
         return;
       }
       await enterRoom(code, false);
@@ -414,6 +512,7 @@
           audio: true
         });
         remoteVideo.srcObject = localStream;
+        remoteVideo.muted = true;
         placeholderOverlay.classList.add("hidden");
         startShareBtn.disabled = true;
         stopShareBtn.disabled = false;
@@ -427,7 +526,7 @@
         });
       } catch (err) {
         console.error(err);
-        alert("لم يتم بدء مشاركة الشاشة أو تم إلغاؤها.");
+        streamStatus.textContent = "تم إلغاء مشاركة الشاشة أو لم يتم السماح بها.";
       }
     });
 
@@ -454,6 +553,8 @@
       navigator.clipboard.writeText(url).then(() => {
         copyInviteBtn.textContent = "تم النسخ ✓";
         setTimeout(() => (copyInviteBtn.textContent = "نسخ رابط الدعوة"), 2000);
+      }).catch(() => {
+        copyInviteBtn.textContent = currentRoomId;
       });
     });
 
