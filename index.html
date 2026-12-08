@@ -2,1478 +2,487 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-  <meta name="theme-color" content="#071124" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="طلاب MCI" />
-  <title>طلاب MCI — الفرقة الأولى • دفعة 2026</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>سينما خاصة — لينا إحنا الاتنين بس</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
   <style>
-    * {
-      font-family: 'Cairo', sans-serif;
-      -webkit-tap-highlight-color: transparent;
-    }
-
     body {
-      background: #f4f6f9;
-      color: #0f172a;
+      background: radial-gradient(circle at top, #1b1538 0%, #0b0a14 70%);
+      color: #f8fafc;
       min-height: 100vh;
-      display: flex;
-      flex-direction: column;
+      overflow-x: hidden;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
-
-    .clean-card {
-      background: #ffffff;
-      border: 1px solid #e5e9f0;
-      box-shadow: 0 4px 18px -10px rgba(15, 23, 42, 0.07);
+    .glass {
+      background: rgba(20, 18, 38, 0.78);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(139, 92, 246, 0.25);
     }
-
-    .choice-btn {
-      transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
+    .floating-emoji {
+      position: fixed;
+      bottom: 24px;
+      font-size: 2rem;
+      pointer-events: none;
+      animation: floatUp 2.4s ease-out forwards;
+      z-index: 60;
     }
-
-    .choice-btn:active:not(:disabled) {
-      transform: scale(0.99);
-    }
-
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
-    }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
+    @keyframes floatUp {
+      0% { transform: translateY(0) scale(0.8); opacity: 1; }
+      100% { transform: translateY(-220px) scale(1.35); opacity: 0; }
     }
   </style>
 </head>
-<body class="antialiased selection:bg-amber-200 selection:text-slate-950">
+<body class="flex flex-col">
+  <div id="emojiLayer"></div>
 
-  <!-- =====================================================================
-       الهيدر العلوي المنظم + شريط التنقل
-  ====================================================================== -->
-  <header class="sticky top-0 z-40 bg-[#071124] text-white border-b border-white/10">
-    <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-2.5">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-9 h-9 rounded-xl bg-amber-400 text-slate-950 font-black text-xs flex items-center justify-center shrink-0">
-          MCI
-        </div>
-        <div class="min-w-0">
-          <div class="text-sm sm:text-base font-black text-white truncate">
-            طلاب MCI • دفعة 2026
-          </div>
-          <div class="text-[11px] text-slate-300 font-semibold truncate">
-            الفرقة الأولى • MCI Academy بالتجمع الأول
-          </div>
-        </div>
+  <!-- شاشة الدخول وإنشاء الغرفة -->
+  <section id="lobbyScreen" class="flex-1 flex items-center justify-center p-4">
+    <div class="glass w-full max-w-md rounded-2xl p-6 shadow-2xl space-y-5">
+      <div class="text-center space-y-1">
+        <div class="text-4xl">🎬</div>
+        <h1 class="text-2xl font-bold text-white">سينما خاصة</h1>
+        <p class="text-sm text-slate-300">لينا إحنا الاتنين بس — بث مباشر من شاشتك لصاحبك</p>
       </div>
 
-      <div class="flex items-center gap-1.5 shrink-0">
-        <button
-          type="button"
-          id="refresh-db-btn"
-          class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold bg-white/10 hover:bg-white/20 text-slate-100 transition cursor-pointer"
-          title="تحديث البيانات"
-        >
-          🔄
-        </button>
-
-        <a
-          href="https://whatsapp.com/channel/0029VbDoAyV1t90Xere28X0B"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-500 text-white transition"
-        >
-          <span>قناة الواتس</span>
-          <span aria-hidden="true">↗</span>
-        </a>
-      </div>
-    </div>
-
-    <!-- شريط التنقل الرئيسي -->
-    <nav class="bg-[#0b1931] border-t border-white/10">
-      <div class="max-w-4xl mx-auto px-3 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar" id="main-nav">
-        <button type="button" data-tab="alerts" class="nav-tab shrink-0 px-3 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer">
-          🔔 التنبيهات
-        </button>
-        <button type="button" data-tab="lectures" class="nav-tab shrink-0 px-3 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer">
-          📚 المحاضرات
-        </button>
-        <button type="button" data-tab="assignments" class="nav-tab shrink-0 px-3 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer">
-          📝 التكليفات
-        </button>
-        <button type="button" data-tab="weekly" class="nav-tab shrink-0 px-3 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer">
-          🎯 أسئلة الأسبوع
-        </button>
-        <button type="button" data-tab="midterm" class="nav-tab shrink-0 px-3 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer">
-          🎓 الفاينل والميدتيرم
-        </button>
-      </div>
-    </nav>
-
-    <!-- شريط تقدم الاختبار (يظهر فقط أثناء حل اختبار أسبوعي) -->
-    <div id="quiz-progress-strip" class="hidden bg-[#102447] border-t border-white/10">
-      <div class="max-w-4xl mx-auto px-4 py-2">
-        <div class="flex items-center justify-between text-xs font-bold text-slate-200 mb-1">
-          <span id="progress-label">تمت الإجابة على 0 من 0</span>
-          <span id="progress-pct" class="text-amber-300 font-black">0%</span>
-        </div>
-        <div class="w-full h-1.5 bg-white/10 rounded-full overflow-hidden">
-          <div id="progress-bar" class="h-full bg-amber-400 rounded-full transition-all duration-300" style="width: 0%"></div>
-        </div>
-      </div>
-    </div>
-  </header>
-
-  <!-- إشعار تنبيهي خفيف -->
-  <div id="toast-box" class="fixed bottom-5 left-4 right-4 sm:left-auto sm:right-6 z-50 hidden max-w-sm">
-    <div class="bg-[#071124] text-white border border-amber-400/50 rounded-2xl px-4 py-3 shadow-xl flex items-center justify-between gap-3">
-      <p id="toast-msg" class="text-xs font-bold leading-relaxed"></p>
-      <button type="button" id="toast-close" class="text-amber-300 hover:text-white font-black text-xs shrink-0 cursor-pointer">
-        ✕
-      </button>
-    </div>
-  </div>
-
-  <!-- =====================================================================
-       المحتوى الرئيسي
-  ====================================================================== -->
-  <main id="app-root" class="flex-1 w-full max-w-4xl mx-auto px-4 py-5 space-y-4"></main>
-
-  <!-- =====================================================================
-       تنويه الاستقلالية + الفوتر
-  ====================================================================== -->
-  <footer class="bg-[#071124] text-slate-300 border-t border-white/10 mt-6">
-    <div class="max-w-4xl mx-auto px-4 py-2.5 border-b border-white/10 text-[11px] text-slate-300 text-center font-semibold leading-relaxed">
-      تنويه: منصة «طلاب MCI» مبادرة طلابية مستقلة لخدمة طلاب الفرقة الأولى — دفعة 2026، وغير تابعة رسمياً لإدارة المعهد.
-    </div>
-    <div class="max-w-4xl mx-auto px-4 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-1.5 text-xs font-bold text-center">
       <div>
-        حقوق تصميم الموقع للطالب <span class="text-amber-300 font-black">محمود احمد</span>
+        <label class="block text-sm text-slate-300 mb-1">اسمك إيه؟ (عشان يظهر في الشات)</label>
+        <input id="userNameInput" type="text" placeholder="مثال: محمود"
+          class="w-full rounded-xl bg-slate-900/90 border border-slate-700 px-4 py-2.5 text-white focus:outline-none focus:border-violet-500" />
       </div>
-      <div dir="ltr" class="text-slate-200 font-extrabold">
-        01289139880
+
+      <div class="grid grid-cols-1 gap-3 pt-1">
+        <button id="createRoomBtn"
+          class="w-full rounded-xl bg-violet-600 hover:bg-violet-500 transition py-3 font-semibold text-white shadow-lg">
+          إنشاء غرفة جديدة (أنا المضيف - هبث الشاشة)
+        </button>
+
+        <div class="border-t border-slate-800 pt-3 space-y-2">
+          <label class="block text-xs text-slate-400">عندك كود غرفة؟</label>
+          <div class="flex gap-2">
+            <input id="roomCodeInput" type="text" maxlength="6" placeholder="اكتب الكود (6 حروف)"
+              class="flex-1 rounded-xl bg-slate-900/90 border border-slate-700 px-3 py-2 text-white uppercase tracking-widest focus:outline-none focus:border-violet-500" />
+            <button id="joinRoomBtn"
+              class="rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 px-4 py-2 font-medium text-white transition">
+              دخول الغرفة
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="statusBar" class="text-center text-xs text-amber-300 bg-amber-950/40 border border-amber-700/40 rounded-lg py-2 px-3">
+        جاري تجهيز الاتصال الآمن...
       </div>
     </div>
-  </footer>
+  </section>
 
-  <script>
-    // =====================================================================
-    // 1. إعدادات الاتصال بـ Supabase والثوابت
-    // =====================================================================
-    const SUPABASE_URL = "https://rspibcrdzccmtypewkul.supabase.co";
-    const SUPABASE_KEY = "sb_publishable_EAqDKk3U8UpZ2VCO9itiwQ_qpYHigKF";
-    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  <!-- شاشة الغرفة والمشاهدة -->
+  <section id="roomScreen" class="hidden flex-1 flex-col lg:flex-row gap-4 p-4 max-w-7xl w-full mx-auto">
+    <!-- منطقة البث والتحكم -->
+    <div class="flex-1 flex flex-col gap-3">
+      <div class="glass rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-3">
+          <span class="text-sm text-slate-300">كود الغرفة:</span>
+          <span id="activeRoomCode" class="font-mono font-bold text-violet-300 bg-violet-950/70 px-3 py-1 rounded-lg">------</span>
+          <button id="copyInviteBtn"
+            class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-lg border border-slate-600 transition">
+            نسخ رابط الدعوة
+          </button>
+        </div>
+        <span id="streamStatus" class="text-xs text-slate-400">في انتظار بدء البث...</span>
+      </div>
 
-    const FINALS_DATE_ISO = "2027-01-02T00:00:00";
-    const SAVED_BRANCH_KEY = "mci_student_branch_2026";
-    const HIDE_IOS_TIP_KEY = "mci_hide_ios_tip_2026";
+      <div class="relative flex-1 min-h-[300px] md:min-h-[420px] bg-black rounded-2xl overflow-hidden border border-slate-800 flex items-center justify-center">
+        <video id="remoteVideo" autoplay playsinline controls class="w-full h-full object-contain bg-black"></video>
+        <div id="placeholderOverlay" class="absolute inset-0 flex flex-col items-center justify-center text-center p-6 bg-slate-950/80">
+          <p class="text-lg font-semibold text-slate-200 mb-1">الشاشة جاهزة للمشاهدة</p>
+          <p class="text-xs text-slate-400 max-w-md">
+            لو أنت المضيف، اضغط "ابدأ بث الشاشة" واختر تبويب المسلسل مع تفعيل "مشاركة صوت علامة التبويب".
+          </p>
+        </div>
+      </div>
 
-    const SUBJECTS_LIST = [
-      { id: "all", name: "كل المواد" },
-      { id: "english", name: "مبادئ إنجليزي" },
-      { id: "economics", name: "مبادئ اقتصاد" },
-      { id: "accounting", name: "مبادئ محاسبة مالية" },
-      { id: "mgmt", name: "مبادئ إدارة أعمال" },
-      { id: "law", name: "مبادئ قانون" },
-      { id: "politics", name: "مبادئ علوم سياسية" }
-    ];
+      <div class="glass rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="startShareBtn"
+            class="rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 text-sm font-semibold transition">
+            ابدأ بث الشاشة
+          </button>
+          <button id="stopShareBtn" disabled
+            class="rounded-xl bg-rose-600/80 hover:bg-rose-600 disabled:opacity-40 text-white px-4 py-2 text-sm font-semibold transition">
+            إيقاف البث
+          </button>
+        </div>
 
-    const BRANCHES_LIST = [
-      { id: "all", name: "كل الشُعب" },
-      { id: "mis", name: "نظم معلومات إدارية" },
-      { id: "acc", name: "محاسبة" },
-      { id: "mkt", name: "تسويق" }
-    ];
+        <div class="flex items-center gap-1.5 text-xl">
+          <button type="button" data-emoji="🔥" class="emoji-btn hover:scale-125 transition px-1.5">🔥</button>
+          <button type="button" data-emoji="😂" class="emoji-btn hover:scale-125 transition px-1.5">😂</button>
+          <button type="button" data-emoji="❤️" class="emoji-btn hover:scale-125 transition px-1.5">❤️</button>
+          <button type="button" data-emoji="😮" class="emoji-btn hover:scale-125 transition px-1.5">😮</button>
+          <button type="button" data-emoji="👏" class="emoji-btn hover:scale-125 transition px-1.5">👏</button>
+        </div>
+      </div>
+    </div>
 
-    const TASK_TYPES_LIST = [
-      { id: "all", name: "الكل" },
-      { id: "شيت", name: "شيت" },
-      { id: "بحث", name: "بحث" },
-      { id: "مناقشة", name: "مناقشة" }
-    ];
+    <!-- الشات المباشر -->
+    <aside class="w-full lg:w-80 glass rounded-2xl flex flex-col h-[420px] lg:h-auto">
+      <div class="px-4 py-3 border-b border-slate-800 font-semibold text-sm text-slate-200">
+        شات الغرفة المباشر
+      </div>
+      <div id="messagesBox" class="flex-1 overflow-y-auto p-3 space-y-2.5 text-sm"></div>
+      <form id="chatForm" class="p-3 border-t border-slate-800 flex gap-2">
+        <input id="chatInput" type="text" placeholder="اكتب رسالة..."
+          class="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500" />
+        <button type="submit"
+          class="rounded-xl bg-violet-600 hover:bg-violet-500 px-3.5 py-2 text-sm font-semibold text-white transition">
+          إرسال
+        </button>
+      </form>
+    </aside>
+  </section>
 
-    function getSavedBranch() {
-      const val = localStorage.getItem(SAVED_BRANCH_KEY);
-      return BRANCHES_LIST.some((b) => b.id === val) ? val : "all";
-    }
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot,
+      collection, addDoc, query, orderBy, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-    function savePreferredBranch(branchId) {
-      localStorage.setItem(SAVED_BRANCH_KEY, branchId);
-      state.lectureBranch = branchId;
-      state.assignBranch = branchId;
-    }
-
-    const liveStore = {
-      loading: true,
-      error: null,
-      alerts: [],
-      lectures: [],
-      assignments: [],
-      weeklyQuizzes: []
+    const firebaseConfig = {
+      apiKey: "AIzaSyDoxLT-DRC-LxyG9gQ354onB6SD8SIs-2M",
+      authDomain: "privatecinema-b8394.firebaseapp.com",
+      projectId: "privatecinema-b8394",
+      storageBucket: "privatecinema-b8394.firebasestorage.app",
+      messagingSenderId: "642982494990",
+      appId: "1:642982494990:web:443e5c21bd081211fa8d5f",
+      measurementId: "G-6HBL1FQQVY"
     };
 
-    const initialBranch = getSavedBranch();
-    let selectedLectureId = null;
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
 
-    const state = {
-      activeTab: "alerts",
-      lectureSubject: "all",
-      lectureBranch: initialBranch,
-      assignBranch: initialBranch,
-      assignSubject: "all",
-      assignType: "all",
-      alertSubject: "all",
-      quizSource: null,
-      quizView: "setup",
-      selectedWeeklyId: "",
-      questions: [],
-      currentIdx: 0,
-      answers: {},
-      locked: {},
-      gradingMode: "end",
-      resultFilter: "all"
+    const rtcConfig = {
+      iceServers: [
+        { urls: "stun:stun.l.google.com:19302" },
+        { urls: "stun:stun1.l.google.com:19302" }
+      ]
     };
 
-    const appEl = document.getElementById("app-root");
-    const progressStrip = document.getElementById("quiz-progress-strip");
-    const progressLabel = document.getElementById("progress-label");
-    const progressPct = document.getElementById("progress-pct");
-    const progressBar = document.getElementById("progress-bar");
+    const statusBar = document.getElementById("statusBar");
+    const lobbyScreen = document.getElementById("lobbyScreen");
+    const roomScreen = document.getElementById("roomScreen");
+    const userNameInput = document.getElementById("userNameInput");
+    const roomCodeInput = document.getElementById("roomCodeInput");
+    const createRoomBtn = document.getElementById("createRoomBtn");
+    const joinRoomBtn = document.getElementById("joinRoomBtn");
+    const activeRoomCodeEl = document.getElementById("activeRoomCode");
+    const copyInviteBtn = document.getElementById("copyInviteBtn");
+    const startShareBtn = document.getElementById("startShareBtn");
+    const stopShareBtn = document.getElementById("stopShareBtn");
+    const remoteVideo = document.getElementById("remoteVideo");
+    const placeholderOverlay = document.getElementById("placeholderOverlay");
+    const streamStatus = document.getElementById("streamStatus");
+    const messagesBox = document.getElementById("messagesBox");
+    const chatForm = document.getElementById("chatForm");
+    const chatInput = document.getElementById("chatInput");
+    const emojiLayer = document.getElementById("emojiLayer");
 
-    let toastTimer = null;
-    function showToast(msg) {
-      const box = document.getElementById("toast-box");
-      const text = document.getElementById("toast-msg");
-      if (!box || !text) return;
-      text.textContent = msg;
-      box.classList.remove("hidden");
-      if (toastTimer) clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => box.classList.add("hidden"), 2800);
+    let currentUser = null;
+    let currentRoomId = null;
+    let isHost = false;
+    let localStream = null;
+    let peerConnection = null;
+    let unsubRoom = null;
+    let unsubMessages = null;
+    let unsubReactions = null;
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const prefilledRoom = urlParams.get("room");
+    if (prefilledRoom) {
+      roomCodeInput.value = prefilledRoom.toUpperCase();
     }
 
-    function escapeHtml(str) {
-      if (str === null || str === undefined) return "";
-      return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+    signInAnonymously(auth).catch((err) => {
+      statusBar.textContent = "تعذر تسجيل الدخول المجهول من Firebase: تأكد من تفعيل Anonymous Auth.";
+      console.error(err);
+    });
+
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        currentUser = user;
+        statusBar.textContent = "الاتصال جاهز — يمكنك إنشاء غرفة أو الانضمام الآن.";
+        statusBar.className = "text-center text-xs text-emerald-300 bg-emerald-950/40 border border-emerald-700/40 rounded-lg py-2 px-3";
+      }
+    });
+
+    function generateRoomCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let code = "";
+      for (let i = 0; i < 6; i++) {
+        code += chars[Math.floor(Math.random() * chars.length)];
+      }
+      return code;
     }
 
-    function getSubjectName(id) {
-      const found = SUBJECTS_LIST.find((s) => s.id === id);
-      return found ? found.name : id;
+    function getUserName() {
+      const val = userNameInput.value.trim();
+      return val || (isHost ? "المضيف" : "صديقي");
     }
 
-    function getBranchName(id) {
-      const found = BRANCHES_LIST.find((b) => b.id === id);
-      return found ? found.name : id;
+    function spawnFloatingEmoji(emoji) {
+      const el = document.createElement("div");
+      el.className = "floating-emoji";
+      el.textContent = emoji;
+      el.style.left = `${15 + Math.random() * 70}%`;
+      emojiLayer.appendChild(el);
+      setTimeout(() => el.remove(), 2500);
     }
 
-    // =====================================================================
-    // 2. جلب البيانات من Supabase
-    // =====================================================================
-    async function loadFromSupabase(notify = false) {
-      liveStore.loading = true;
-      liveStore.error = null;
-      render();
+    function appendMessage(msg) {
+      const div = document.createElement("div");
+      const isMine = msg.senderId === currentUser?.uid;
+      div.className = `rounded-xl px-3 py-2 max-w-[88%] ${
+        isMine ? "bg-violet-600/30 border border-violet-500/40 mr-auto text-right" : "bg-slate-800/80 border border-slate-700/50 ml-auto text-right"
+      }`;
+      const author = document.createElement("div");
+      author.className = "text-[11px] font-semibold text-violet-300 mb-0.5";
+      author.textContent = msg.senderName || "مستخدم";
+      const body = document.createElement("div");
+      body.className = "text-slate-100 break-words";
+      body.textContent = msg.text || "";
+      div.appendChild(author);
+      div.appendChild(body);
+      messagesBox.appendChild(div);
+      messagesBox.scrollTop = messagesBox.scrollHeight;
+    }
 
+    async function enterRoom(roomId, hostFlag) {
+      if (!currentUser) {
+        alert("انتظر ثوانٍ حتى يكتمل الاتصال بـ Firebase.");
+        return;
+      }
+      currentRoomId = roomId;
+      isHost = hostFlag;
+      activeRoomCodeEl.textContent = roomId;
+      lobbyScreen.classList.add("hidden");
+      roomScreen.classList.remove("hidden");
+
+      const roomRef = doc(db, "rooms", roomId);
+
+      if (!isHost) {
+        await setupViewerPeer(roomRef);
+      }
+
+      unsubRoom = onSnapshot(roomRef, async (snap) => {
+        if (!snap.exists()) return;
+        const data = snap.data();
+
+        if (!isHost && peerConnection && data.offer && !peerConnection.currentRemoteDescription) {
+          streamStatus.textContent = "جاري استقبال البث من المضيف...";
+          await peerConnection.setRemoteDescription(new RTCSessionDescription(data.offer));
+          const answer = await peerConnection.createAnswer();
+          await peerConnection.setLocalDescription(answer);
+          await updateDoc(roomRef, {
+            answer: { type: answer.type, sdp: answer.sdp }
+          });
+        }
+
+        if (isHost && peerConnection && data.answer && !peerConnection.currentRemoteDescription) {
+          streamStatus.textContent = "تم الاتصال بالمشاهد — البث شغال";
+          await peerConnection.setRemoteDescription(new RTCSessionDescription(data.answer));
+        }
+      });
+
+      const msgsQuery = query(collection(db, "rooms", roomId, "messages"), orderBy("createdAt", "asc"));
+      unsubMessages = onSnapshot(msgsQuery, (snapshot) => {
+        snapshot.docChanges().forEach((change) => {
+          if (change.type === "added") {
+            appendMessage(change.doc.data());
+          }
+        });
+      });
+
+      const reactionsQuery = query(collection(db, "rooms", roomId, "reactions"), orderBy("createdAt", "desc"));
+      let firstReactionLoad = true;
+      unsubReactions = onSnapshot(reactionsQuery, (snapshot) => {
+        if (firstReactionLoad) {
+          firstReactionLoad = false;
+          return;
+        }
+        snapshot.docChanges().forEach((change) => {
+          if (change.type === "added") {
+            const r = change.doc.data();
+            if (r.emoji) spawnFloatingEmoji(r.emoji);
+          }
+        });
+      });
+    }
+
+    async function setupHostPeer(roomRef, stream) {
+      peerConnection = new RTCPeerConnection(rtcConfig);
+      stream.getTracks().forEach((track) => peerConnection.addTrack(track, stream));
+
+      const candidatesCol = collection(roomRef, "hostCandidates");
+      peerConnection.onicecandidate = async (event) => {
+        if (event.candidate) {
+          await addDoc(candidatesCol, event.candidate.toJSON());
+        }
+      };
+
+      const offer = await peerConnection.createOffer();
+      await peerConnection.setLocalDescription(offer);
+      await setDoc(roomRef, {
+        hostId: currentUser.uid,
+        offer: { type: offer.type, sdp: offer.sdp },
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+
+      const viewerCandidatesCol = collection(roomRef, "viewerCandidates");
+      onSnapshot(viewerCandidatesCol, (snapshot) => {
+        snapshot.docChanges().forEach(async (change) => {
+          if (change.type === "added") {
+            try {
+              await peerConnection.addIceCandidate(new RTCIceCandidate(change.doc.data()));
+            } catch (e) {
+              console.error(e);
+            }
+          }
+        });
+      });
+    }
+
+    async function setupViewerPeer(roomRef) {
+      peerConnection = new RTCPeerConnection(rtcConfig);
+      const inboundStream = new MediaStream();
+      remoteVideo.srcObject = inboundStream;
+
+      peerConnection.ontrack = (event) => {
+        event.streams[0].getTracks().forEach((track) => inboundStream.addTrack(track));
+        placeholderOverlay.classList.add("hidden");
+        streamStatus.textContent = "البث المباشر شغال الآن";
+      };
+
+      const viewerCandidatesCol = collection(roomRef, "viewerCandidates");
+      peerConnection.onicecandidate = async (event) => {
+        if (event.candidate) {
+          await addDoc(viewerCandidatesCol, event.candidate.toJSON());
+        }
+      };
+
+      const hostCandidatesCol = collection(roomRef, "hostCandidates");
+      onSnapshot(hostCandidatesCol, (snapshot) => {
+        snapshot.docChanges().forEach(async (change) => {
+          if (change.type === "added") {
+            try {
+              await peerConnection.addIceCandidate(new RTCIceCandidate(change.doc.data()));
+            } catch (e) {
+              console.error(e);
+            }
+          }
+        });
+      });
+    }
+
+    createRoomBtn.addEventListener("click", async () => {
+      const code = generateRoomCode();
+      await setDoc(doc(db, "rooms", code), {
+        createdAt: serverTimestamp(),
+        hostId: currentUser?.uid || null
+      });
+      await enterRoom(code, true);
+    });
+
+    joinRoomBtn.addEventListener("click", async () => {
+      const code = roomCodeInput.value.trim().toUpperCase();
+      if (code.length < 4) {
+        alert("اكتب كود الغرفة بشكل صحيح.");
+        return;
+      }
+      const snap = await getDoc(doc(db, "rooms", code));
+      if (!snap.exists()) {
+        alert("الغرفة دي مش موجودة أو الكود غلط.");
+        return;
+      }
+      await enterRoom(code, false);
+    });
+
+    startShareBtn.addEventListener("click", async () => {
       try {
-        const [alertsRes, lecturesRes, assignmentsRes, weeklyRes] = await Promise.all([
-          sb.from("alerts").select("*").order("created_at", { ascending: false }),
-          sb.from("lectures").select("*").order("created_at", { ascending: false }),
-          sb.from("assignments").select("*").order("created_at", { ascending: false }),
-          sb.from("weekly_questions").select("*").order("created_at", { ascending: true })
-        ]);
-
-        if (alertsRes.error) throw alertsRes.error;
-        if (lecturesRes.error) throw lecturesRes.error;
-        if (assignmentsRes.error) throw assignmentsRes.error;
-        if (weeklyRes.error) throw weeklyRes.error;
-
-        liveStore.alerts = alertsRes.data || [];
-        liveStore.lectures = lecturesRes.data || [];
-        liveStore.assignments = assignmentsRes.data || [];
-
-        const groupedMap = new Map();
-        (weeklyRes.data || []).forEach((row) => {
-          const label = row.week_label || "أسئلة أسبوعية";
-          if (!groupedMap.has(label)) {
-            groupedMap.set(label, {
-              id: label,
-              title: label,
-              subtitle: "تجميعة أسئلة المراجعة الأسبوعية",
-              questions: []
-            });
-          }
-          const pack = groupedMap.get(label);
-          const opts = Array.isArray(row.options) ? row.options : ["صح", "خطأ"];
-          pack.questions.push({
-            id: `wq-${row.id}`,
-            section: row.section || "mcq",
-            number: pack.questions.length + 1,
-            subjectId: row.subject_id || "all",
-            question: `[${getSubjectName(row.subject_id)}] ${row.question_text}`,
-            options: opts,
-            correctAnswer: row.correct_answer,
-            explanation: row.explanation || ""
-          });
+        localStream = await navigator.mediaDevices.getDisplayMedia({
+          video: { frameRate: 30 },
+          audio: true
         });
+        remoteVideo.srcObject = localStream;
+        placeholderOverlay.classList.add("hidden");
+        startShareBtn.disabled = true;
+        stopShareBtn.disabled = false;
+        streamStatus.textContent = "جاري تجهيز رابط البث...";
 
-        liveStore.weeklyQuizzes = Array.from(groupedMap.values()).reverse();
-        if (liveStore.weeklyQuizzes.length > 0 && !groupedMap.has(state.selectedWeeklyId)) {
-          state.selectedWeeklyId = liveStore.weeklyQuizzes[0].id;
-        }
+        const roomRef = doc(db, "rooms", currentRoomId);
+        await setupHostPeer(roomRef, localStream);
 
-        liveStore.loading = false;
-        if (notify) showToast("تم التحديث ✓");
+        localStream.getVideoTracks()[0].addEventListener("ended", () => {
+          stopSharing();
+        });
       } catch (err) {
-        console.error("Supabase error:", err);
-        liveStore.loading = false;
-        liveStore.error = err.message || "تعذر الاتصال بقاعدة البيانات حالياً.";
-        if (notify) showToast("تعذر التحديث الآن");
+        console.error(err);
+        alert("لم يتم بدء مشاركة الشاشة أو تم إلغاؤها.");
       }
+    });
 
-      render();
-    }
-
-    // =====================================================================
-    // 3. عناصر الواجهة المشتركة (مرتبة وخفيفة على الموبايل)
-    // =====================================================================
-    function updateNavTabs() {
-      document.querySelectorAll(".nav-tab").forEach((btn) => {
-        const tab = btn.getAttribute("data-tab");
-        if (tab === state.activeTab) {
-          btn.className = "nav-tab shrink-0 px-3 py-1.5 rounded-xl text-xs font-black bg-amber-400 text-slate-950 transition cursor-pointer";
-        } else {
-          btn.className = "nav-tab shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-white/10 text-slate-200 hover:bg-white/20 transition cursor-pointer";
-        }
-      });
-    }
-
-    function updateProgressBar() {
-      const isQuizActive = state.activeTab === "weekly" && state.quizView === "quiz";
-      if (!isQuizActive) {
-        progressStrip.classList.add("hidden");
-        return;
+    function stopSharing() {
+      if (localStream) {
+        localStream.getTracks().forEach((t) => t.stop());
+        localStream = null;
       }
-
-      progressStrip.classList.remove("hidden");
-      const total = state.questions.length;
-      const answered = state.questions.filter((q) => state.answers[q.id] !== undefined).length;
-      const pct = total > 0 ? Math.round((answered / total) * 100) : 0;
-      progressLabel.textContent = `تمت الإجابة على ${answered} من ${total}`;
-      progressPct.textContent = `${pct}%`;
-      progressBar.style.width = `${pct}%`;
-    }
-
-    function renderPrefAndIosStrip() {
-      const savedBranch = getSavedBranch();
-      const showIosTip = localStorage.getItem(HIDE_IOS_TIP_KEY) !== "1";
-
-      return `
-        <div class="clean-card rounded-2xl p-3 space-y-2">
-          <div class="flex items-center justify-between gap-2">
-            <label for="quick-branch-select" class="text-xs font-black text-[#071124] shrink-0">
-              شعبتي المفضلة:
-            </label>
-            <select
-              id="quick-branch-select"
-              class="flex-1 max-w-[220px] px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-extrabold text-slate-800 focus:outline-none focus:border-[#071124]"
-            >
-              ${BRANCHES_LIST.map(
-                (b) => `<option value="${b.id}" ${b.id === savedBranch ? "selected" : ""}>${b.name}</option>`
-              ).join("")}
-            </select>
-          </div>
-
-          ${
-            showIosTip
-              ? `<div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-[11px] text-slate-600 font-semibold">
-                  <span>للآيفون: من Safari اضغط <strong>Share</strong> ثم <strong>Add to Home Screen</strong>.</span>
-                  <button type="button" id="hide-ios-tip-btn" class="text-slate-400 hover:text-slate-700 font-black px-1 cursor-pointer">✕</button>
-                </div>`
-              : ""
-          }
-        </div>
-      `;
-    }
-
-    function bindPrefAndIosStrip() {
-      const sel = document.getElementById("quick-branch-select");
-      if (sel) {
-        sel.addEventListener("change", () => {
-          savePreferredBranch(sel.value);
-          showToast(
-            sel.value === "all"
-              ? "تم ضبط العرض على كل الشُعب"
-              : `تم حفظ شعبتك (${getBranchName(sel.value)}) تلقائياً ✓`
-          );
-          render();
-        });
+      if (peerConnection) {
+        peerConnection.close();
+        peerConnection = null;
       }
-
-      const hideBtn = document.getElementById("hide-ios-tip-btn");
-      if (hideBtn) {
-        hideBtn.addEventListener("click", () => {
-          localStorage.setItem(HIDE_IOS_TIP_KEY, "1");
-          render();
-        });
-      }
+      remoteVideo.srcObject = null;
+      placeholderOverlay.classList.remove("hidden");
+      startShareBtn.disabled = false;
+      stopShareBtn.disabled = true;
+      streamStatus.textContent = "تم إيقاف البث.";
     }
 
-    function renderSectionBanner(title, desc) {
-      return `
-        <div class="clean-card rounded-2xl p-4 sm:p-5 bg-[#071124] text-white border-[#071124]">
-          <h1 class="text-lg sm:text-xl font-black text-white">${title}</h1>
-          <p class="text-xs sm:text-sm text-slate-300 mt-1 leading-relaxed">${desc}</p>
-        </div>
-      `;
-    }
+    stopShareBtn.addEventListener("click", stopSharing);
 
-    function renderLoadingBox(text = "جاري التحميل...") {
-      return `
-        <div class="clean-card rounded-2xl p-7 text-center space-y-2">
-          <div class="inline-block w-6 h-6 border-[3px] border-[#071124] border-t-amber-400 rounded-full animate-spin"></div>
-          <p class="text-xs font-extrabold text-slate-600">${escapeHtml(text)}</p>
-        </div>
-      `;
-    }
-
-    // =====================================================================
-    // 4. التنبيهات
-    // =====================================================================
-    function renderAlertsTab() {
-      const list = liveStore.alerts.filter((item) => {
-        if (state.alertSubject !== "all" && item.subject_id !== state.alertSubject && item.subject_id !== "all") {
-          return false;
-        }
-        return true;
+    copyInviteBtn.addEventListener("click", () => {
+      const url = `${window.location.origin}${window.location.pathname}?room=${currentRoomId}`;
+      navigator.clipboard.writeText(url).then(() => {
+        copyInviteBtn.textContent = "تم النسخ ✓";
+        setTimeout(() => (copyInviteBtn.textContent = "نسخ رابط الدعوة"), 2000);
       });
+    });
 
-      appEl.innerHTML = `
-        ${renderPrefAndIosStrip()}
-        ${renderSectionBanner("🔔 التنبيهات وملاحظات الدكاترة", "مواعيد المراجعات، تعديل الجداول، والنقاط المهمة أول بأول.")}
-
-        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-          ${SUBJECTS_LIST.map(
-            (s) => `
-              <button
-                type="button"
-                data-alert-subj="${s.id}"
-                class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-extrabold border transition cursor-pointer ${
-                  state.alertSubject === s.id
-                    ? "bg-[#071124] text-white border-[#071124]"
-                    : "bg-white text-slate-700 border-slate-200"
-                }"
-              >
-                ${s.name}
-              </button>
-            `
-          ).join("")}
-        </div>
-
-        ${
-          liveStore.loading
-            ? renderLoadingBox("جاري تحميل التنبيهات...")
-            : list.length === 0
-              ? `<div class="clean-card rounded-2xl p-6 text-center text-xs sm:text-sm font-bold text-slate-500">لا توجد تنبيهات حالياً.</div>`
-              : `<div class="space-y-3">
-                  ${list
-                    .map(
-                      (item) => `
-                        <article class="clean-card rounded-2xl p-4 border-r-4 ${
-                          item.is_important ? "border-r-rose-600" : "border-r-amber-400"
-                        } space-y-2">
-                          <div class="flex items-center justify-between gap-2 text-[11px]">
-                            <div class="flex flex-wrap items-center gap-1.5">
-                              ${
-                                item.is_important
-                                  ? `<span class="px-2 py-0.5 rounded-md font-black bg-rose-600 text-white">تنبيه هام</span>`
-                                  : `<span class="px-2 py-0.5 rounded-md font-extrabold bg-amber-100 text-amber-950">ملاحظة</span>`
-                              }
-                              <span class="px-2 py-0.5 rounded-md font-bold bg-slate-100 text-slate-700">
-                                ${escapeHtml(getSubjectName(item.subject_id || "all"))}
-                              </span>
-                            </div>
-                            <span class="font-bold text-slate-400 shrink-0">${escapeHtml(item.display_date || "")}</span>
-                          </div>
-
-                          <h2 class="text-sm sm:text-base font-black text-[#071124]">${escapeHtml(item.title)}</h2>
-                          <p class="text-xs sm:text-sm text-slate-700 leading-relaxed whitespace-pre-line">${escapeHtml(item.details)}</p>
-                        </article>
-                      `
-                    )
-                    .join("")}
-                </div>`
-        }
-      `;
-
-      bindPrefAndIosStrip();
-      document.querySelectorAll("[data-alert-subj]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          state.alertSubject = btn.getAttribute("data-alert-subj");
-          render();
-        });
+    chatForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const text = chatInput.value.trim();
+      if (!text || !currentRoomId || !currentUser) return;
+      chatInput.value = "";
+      await addDoc(collection(db, "rooms", currentRoomId, "messages"), {
+        text,
+        senderId: currentUser.uid,
+        senderName: getUserName(),
+        createdAt: serverTimestamp()
       });
-    }
-
-    // =====================================================================
-    // 5. ملخصات المحاضرات (بطاقات مختصرة قابلة للضغط + عرض كامل + PDF)
-    // =====================================================================
-    function renderLecturesTab() {
-      const filteredList = liveStore.lectures.filter((lec) => {
-        if (state.lectureSubject !== "all" && lec.subject_id !== state.lectureSubject) return false;
-        if (state.lectureBranch !== "all" && lec.branch && lec.branch !== "all" && lec.branch !== state.lectureBranch) {
-          return false;
-        }
-        return true;
-      });
-
-      const activeLecture =
-        selectedLectureId !== null
-          ? liveStore.lectures.find((item) => String(item.id) === String(selectedLectureId)) || null
-          : null;
-
-      if (activeLecture) {
-        appEl.innerHTML = `
-          <div class="flex items-center justify-between gap-2">
-            <button
-              type="button"
-              id="back-to-lectures-list"
-              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-black bg-white hover:bg-slate-50 text-[#071124] border border-slate-200 shadow-sm transition cursor-pointer"
-            >
-              <span>→</span>
-              <span>الرجوع لقائمة المحاضرات</span>
-            </button>
-
-            <span class="text-[11px] font-bold text-slate-500">
-              ${escapeHtml(activeLecture.display_date || "")}
-            </span>
-          </div>
-
-          <article class="clean-card rounded-2xl p-4 sm:p-6 space-y-4">
-            <div class="space-y-2 border-b border-slate-100 pb-4">
-              <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
-                <span class="px-2.5 py-0.5 rounded-md font-black bg-[#071124] text-white">
-                  ${escapeHtml(getSubjectName(activeLecture.subject_id))}
-                </span>
-                <span class="px-2.5 py-0.5 rounded-md font-extrabold bg-indigo-50 text-indigo-900">
-                  ${activeLecture.branch && activeLecture.branch !== "all" ? escapeHtml(getBranchName(activeLecture.branch)) : "كل الشُعب"}
-                </span>
-                ${
-                  activeLecture.doctor
-                    ? `<span class="px-2.5 py-0.5 rounded-md font-bold bg-amber-100 text-amber-950">
-                        ${escapeHtml(activeLecture.doctor)}
-                      </span>`
-                    : ""
-                }
-              </div>
-
-              <h1 class="text-lg sm:text-2xl font-black text-[#071124] leading-snug">
-                ${escapeHtml(activeLecture.lecture_title)}
-              </h1>
-            </div>
-
-            <div class="text-xs sm:text-sm text-slate-800 leading-relaxed whitespace-pre-line bg-slate-50/90 p-4 rounded-2xl border border-slate-200/70">
-              ${escapeHtml(activeLecture.summary)}
-            </div>
-
-            ${
-              activeLecture.pdf_link
-                ? `<div class="pt-1">
-                    <a
-                      href="${escapeHtml(activeLecture.pdf_link)}"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-black bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition"
-                    >
-                      <span>📄 فتح ملف الملخص (PDF)</span>
-                      <span>↗</span>
-                    </a>
-                  </div>`
-                : ""
-            }
-          </article>
-        `;
-
-        document.getElementById("back-to-lectures-list").addEventListener("click", () => {
-          selectedLectureId = null;
-          render();
-          window.scrollTo({ top: 0, behavior: "smooth" });
-        });
-        return;
-      }
-
-      appEl.innerHTML = `
-        ${renderPrefAndIosStrip()}
-        ${renderSectionBanner("📚 ملخصات المحاضرات", "اضغط على أي بطاقة لعرض نص الملخص كاملاً وملف الـ PDF إن وُجد.")}
-
-        <div class="clean-card rounded-2xl p-3.5 space-y-3">
-          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-            ${SUBJECTS_LIST.map(
-              (s) => `
-                <button
-                  type="button"
-                  data-lec-subj="${s.id}"
-                  class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-extrabold border transition cursor-pointer ${
-                    state.lectureSubject === s.id
-                      ? "bg-[#071124] text-white border-[#071124]"
-                      : "bg-slate-50 text-slate-700 border-slate-200"
-                  }"
-                >
-                  ${s.name}
-                </button>
-              `
-            ).join("")}
-          </div>
-
-          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-2 border-t border-slate-100">
-            ${BRANCHES_LIST.map(
-              (b) => `
-                <button
-                  type="button"
-                  data-lec-branch="${b.id}"
-                  class="shrink-0 px-3 py-1 rounded-xl text-xs font-extrabold border transition cursor-pointer ${
-                    state.lectureBranch === b.id
-                      ? "bg-amber-400 text-slate-950 border-amber-500"
-                      : "bg-white text-slate-600 border-slate-200"
-                  }"
-                >
-                  ${b.name}
-                </button>
-              `
-            ).join("")}
-          </div>
-        </div>
-
-        ${
-          liveStore.loading
-            ? renderLoadingBox("جاري تحميل المحاضرات...")
-            : filteredList.length === 0
-              ? `<div class="clean-card rounded-2xl p-6 text-center text-xs sm:text-sm font-bold text-slate-500">لا توجد ملخصات لهذا التصنيف حالياً.</div>`
-              : `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  ${filteredList
-                    .map(
-                      (lec) => `
-                        <button
-                          type="button"
-                          data-open-lecture="${escapeHtml(lec.id)}"
-                          class="clean-card rounded-2xl p-4 text-right hover:border-[#071124]/40 hover:bg-slate-50/50 transition cursor-pointer flex flex-col justify-between gap-3 group"
-                        >
-                          <div class="space-y-2">
-                            <div class="flex items-center justify-between gap-2 text-[11px]">
-                              <span class="px-2.5 py-0.5 rounded-md font-black bg-[#071124] text-white">
-                                ${escapeHtml(getSubjectName(lec.subject_id))}
-                              </span>
-                              <span class="font-bold text-slate-400 shrink-0">
-                                ${escapeHtml(lec.display_date || "")}
-                              </span>
-                            </div>
-
-                            <h2 class="text-sm sm:text-base font-black text-[#071124] group-hover:text-indigo-950 leading-snug">
-                              ${escapeHtml(lec.lecture_title)}
-                            </h2>
-                          </div>
-
-                          <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2 text-[11px]">
-                            <div class="flex flex-wrap items-center gap-1.5 text-slate-600 font-bold">
-                              ${lec.doctor ? `<span>${escapeHtml(lec.doctor)}</span>` : ""}
-                              ${lec.doctor ? `<span>•</span>` : ""}
-                              <span class="text-indigo-900 font-extrabold">
-                                ${lec.branch && lec.branch !== "all" ? escapeHtml(getBranchName(lec.branch)) : "كل الشُعب"}
-                              </span>
-                              ${lec.pdf_link ? `<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-black">PDF</span>` : ""}
-                            </div>
-
-                            <span class="text-xs font-black text-[#071124] shrink-0">
-                              فتح ←
-                            </span>
-                          </div>
-                        </button>
-                      `
-                    )
-                    .join("")}
-                </div>`
-        }
-      `;
-
-      bindPrefAndIosStrip();
-
-      document.querySelectorAll("[data-lec-subj]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          selectedLectureId = null;
-          state.lectureSubject = btn.getAttribute("data-lec-subj");
-          render();
-        });
-      });
-
-      document.querySelectorAll("[data-lec-branch]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          selectedLectureId = null;
-          state.lectureBranch = btn.getAttribute("data-lec-branch");
-          render();
-        });
-      });
-
-      document.querySelectorAll("[data-open-lecture]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          selectedLectureId = btn.getAttribute("data-open-lecture");
-          render();
-          window.scrollTo({ top: 0, behavior: "smooth" });
-        });
-      });
-    }
-
-    // =====================================================================
-    // 6. التكليفات (شيت - بحث - مناقشة)
-    // =====================================================================
-    function renderAssignmentsTab() {
-      const list = liveStore.assignments.filter((item) => {
-        if (state.assignBranch !== "all" && item.branch !== "all" && item.branch !== state.assignBranch) {
-          return false;
-        }
-        if (state.assignSubject !== "all" && item.subject_id !== state.assignSubject) {
-          return false;
-        }
-        if (state.assignType !== "all" && item.task_type !== state.assignType) {
-          return false;
-        }
-        return true;
-      });
-
-      const typeBadge = (type) => {
-        if (type === "شيت") return "bg-sky-100 text-sky-900";
-        if (type === "بحث") return "bg-purple-100 text-purple-900";
-        if (type === "مناقشة") return "bg-emerald-100 text-emerald-900";
-        return "bg-slate-100 text-slate-800";
-      };
-
-      appEl.innerHTML = `
-        ${renderPrefAndIosStrip()}
-        ${renderSectionBanner("📝 التكليفات (شيت • بحث • مناقشة)", "متابعة المطلوب حسب الشعبة والمادة ومواعيد التسليم.")}
-
-        <div class="clean-card rounded-2xl p-3.5 space-y-3">
-          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-            ${BRANCHES_LIST.map(
-              (b) => `
-                <button
-                  type="button"
-                  data-asg-branch="${b.id}"
-                  class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-extrabold border transition cursor-pointer ${
-                    state.assignBranch === b.id
-                      ? "bg-[#071124] text-white border-[#071124]"
-                      : "bg-slate-50 text-slate-700 border-slate-200"
-                  }"
-                >
-                  ${b.name}
-                </button>
-              `
-            ).join("")}
-          </div>
-
-          <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100">
-            ${TASK_TYPES_LIST.map(
-              (t) => `
-                <button
-                  type="button"
-                  data-asg-type="${t.id}"
-                  class="px-3 py-1 rounded-xl text-xs font-extrabold border transition cursor-pointer ${
-                    state.assignType === t.id
-                      ? "bg-amber-400 text-slate-950 border-amber-500"
-                      : "bg-white text-slate-600 border-slate-200"
-                  }"
-                >
-                  ${t.name}
-                </button>
-              `
-            ).join("")}
-          </div>
-
-          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-2 border-t border-slate-100">
-            ${SUBJECTS_LIST.map(
-              (s) => `
-                <button
-                  type="button"
-                  data-asg-subj="${s.id}"
-                  class="shrink-0 px-3 py-1 rounded-xl text-xs font-extrabold border transition cursor-pointer ${
-                    state.assignSubject === s.id
-                      ? "bg-slate-800 text-white border-slate-800"
-                      : "bg-slate-50 text-slate-600 border-slate-200"
-                  }"
-                >
-                  ${s.name}
-                </button>
-              `
-            ).join("")}
-          </div>
-        </div>
-
-        ${
-          liveStore.loading
-            ? renderLoadingBox("جاري تحميل التكليفات...")
-            : list.length === 0
-              ? `<div class="clean-card rounded-2xl p-6 text-center text-xs sm:text-sm font-bold text-slate-500">لا توجد تكليفات مطابقة حالياً.</div>`
-              : `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  ${list
-                    .map(
-                      (item) => `
-                        <div class="clean-card rounded-2xl p-4 flex flex-col justify-between gap-3">
-                          <div class="space-y-2">
-                            <div class="flex items-center justify-between gap-2 text-[11px]">
-                              <span class="px-2.5 py-0.5 rounded-md font-black ${typeBadge(item.task_type)}">${escapeHtml(item.task_type)}</span>
-                              <span class="font-extrabold text-indigo-900">
-                                ${item.branch === "all" ? "كل الشُعب" : escapeHtml(getBranchName(item.branch))}
-                              </span>
-                            </div>
-
-                            <div class="text-sm font-black text-[#071124]">
-                              ${escapeHtml(getSubjectName(item.subject_id))}
-                              ${item.doctor ? `<span class="text-xs font-semibold text-slate-500">• ${escapeHtml(item.doctor)}</span>` : ""}
-                            </div>
-
-                            <p class="text-xs sm:text-sm text-slate-700 leading-relaxed whitespace-pre-line">${escapeHtml(item.task_details)}</p>
-                          </div>
-
-                          <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] font-extrabold">
-                            <span class="text-slate-400">الموعد:</span>
-                            <span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-950">${escapeHtml(item.deadline || "يُحدد")}</span>
-                          </div>
-                        </div>
-                      `
-                    )
-                    .join("")}
-                </div>`
-        }
-      `;
-
-      bindPrefAndIosStrip();
-      document.querySelectorAll("[data-asg-branch]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          state.assignBranch = btn.getAttribute("data-asg-branch");
-          render();
-        });
-      });
-
-      document.querySelectorAll("[data-asg-type]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          state.assignType = btn.getAttribute("data-asg-type");
-          render();
-        });
-      });
-
-      document.querySelectorAll("[data-asg-subj]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          state.assignSubject = btn.getAttribute("data-asg-subj");
-          render();
-        });
-      });
-    }
-
-    // =====================================================================
-    // 7. الأسئلة الأسبوعية
-    // =====================================================================
-    function renderWeeklySetup() {
-      const packs = liveStore.weeklyQuizzes;
-      if (!state.selectedWeeklyId && packs.length > 0) {
-        state.selectedWeeklyId = packs[0].id;
-      }
-
-      const selectedPack = packs.find((p) => p.id === state.selectedWeeklyId);
-
-      appEl.innerHTML = `
-        ${renderPrefAndIosStrip()}
-        ${renderSectionBanner("🎯 الأسئلة الأسبوعية", "تجميعات أسئلة أول بأول للمراجعة وتثبيت المعلومة.")}
-
-        ${
-          liveStore.loading
-            ? renderLoadingBox("جاري تحميل الأسئلة الأسبوعية...")
-            : packs.length === 0
-              ? `<div class="clean-card rounded-2xl p-6 text-center text-xs sm:text-sm font-bold text-slate-500">لا توجد أسئلة أسبوعية مضافة بعد.</div>`
-              : `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  ${packs
-                    .map((pack) => {
-                      const isSel = pack.id === state.selectedWeeklyId;
-                      return `
-                        <button
-                          type="button"
-                          data-pick-weekly="${escapeHtml(pack.id)}"
-                          class="clean-card rounded-2xl p-4 text-right border-2 transition cursor-pointer ${
-                            isSel ? "border-[#071124]" : "border-transparent"
-                          }"
-                        >
-                          <div class="flex items-center justify-between gap-2 mb-1.5">
-                            <span class="px-2.5 py-0.5 rounded-md text-[11px] font-black bg-emerald-100 text-emerald-900">
-                              ${pack.questions.length} سؤال
-                            </span>
-                            ${isSel ? `<span class="text-xs font-black text-[#071124]">✓ مختارة</span>` : ""}
-                          </div>
-                          <div class="text-sm sm:text-base font-black text-[#071124]">${escapeHtml(pack.title)}</div>
-                        </button>
-                      `;
-                    })
-                    .join("")}
-                </div>
-
-                ${
-                  selectedPack
-                    ? `<div class="clean-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                        <div class="flex flex-wrap gap-2">
-                          <button
-                            type="button"
-                            data-wgrd="end"
-                            class="px-3 py-2 rounded-xl text-xs font-extrabold border transition cursor-pointer ${
-                              state.gradingMode === "end"
-                                ? "bg-[#071124] text-white border-[#071124]"
-                                : "bg-slate-50 text-slate-700 border-slate-200"
-                            }"
-                          >
-                            تصحيح نهائي
-                          </button>
-                          <button
-                            type="button"
-                            data-wgrd="instant"
-                            class="px-3 py-2 rounded-xl text-xs font-extrabold border transition cursor-pointer ${
-                              state.gradingMode === "instant"
-                                ? "bg-[#071124] text-white border-[#071124]"
-                                : "bg-slate-50 text-slate-700 border-slate-200"
-                            }"
-                          >
-                            تصحيح فوري
-                          </button>
-                        </div>
-
-                        <button
-                          type="button"
-                          id="start-weekly-btn"
-                          class="w-full sm:w-auto px-6 py-3 rounded-xl text-xs sm:text-sm font-black bg-emerald-600 hover:bg-emerald-700 text-white transition cursor-pointer"
-                        >
-                          ابدأ الاختبار ←
-                        </button>
-                      </div>`
-                    : ""
-                }`
-        }
-      `;
-
-      bindPrefAndIosStrip();
-      document.querySelectorAll("[data-pick-weekly]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          state.selectedWeeklyId = btn.getAttribute("data-pick-weekly");
-          render();
-        });
-      });
-
-      document.querySelectorAll("[data-wgrd]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          state.gradingMode = btn.getAttribute("data-wgrd");
-          render();
-        });
-      });
-
-      const startWBtn = document.getElementById("start-weekly-btn");
-      if (startWBtn && selectedPack) {
-        startWBtn.addEventListener("click", () => {
-          if (!selectedPack.questions || !selectedPack.questions.length) {
-            showToast("لا توجد أسئلة في هذه المجموعة");
-            return;
-          }
-          state.quizSource = "weekly";
-          state.questions = [...selectedPack.questions];
-          state.currentIdx = 0;
-          state.answers = {};
-          state.locked = {};
-          state.quizView = "quiz";
-          render();
-          window.scrollTo({ top: 0, behavior: "smooth" });
-        });
-      }
-    }
-
-    // =====================================================================
-    // 8. صفحة إغلاق الميدتيرم والعدّ التنازلي للفاينل (2 / 1 / 2027)
-    // =====================================================================
-    function getCountdownParts() {
-      const target = new Date(FINALS_DATE_ISO);
-      const diff = target.getTime() - Date.now();
-      if (diff <= 0) {
-        return { expired: true, days: 0, hours: 0, minutes: 0, seconds: 0 };
-      }
-      const totalSeconds = Math.floor(diff / 1000);
-      return {
-        expired: false,
-        days: Math.floor(totalSeconds / 86400),
-        hours: Math.floor((totalSeconds % 86400) / 3600),
-        minutes: Math.floor((totalSeconds % 3600) / 60),
-        seconds: totalSeconds % 60
-      };
-    }
-
-    function pad2(n) {
-      return String(n).padStart(2, "0");
-    }
-
-    function updateCountdownDOM() {
-      const c = getCountdownParts();
-      const dEl = document.getElementById("cd-days");
-      const hEl = document.getElementById("cd-hours");
-      const mEl = document.getElementById("cd-minutes");
-      const sEl = document.getElementById("cd-seconds");
-      const statusEl = document.getElementById("cd-status");
-
-      if (dEl) dEl.textContent = pad2(c.days);
-      if (hEl) hEl.textContent = pad2(c.hours);
-      if (mEl) mEl.textContent = pad2(c.minutes);
-      if (sEl) sEl.textContent = pad2(c.seconds);
-      if (statusEl) {
-        statusEl.textContent = c.expired
-          ? "بدأ موعد امتحانات الفاينل (2 / 1 / 2027)"
-          : "الموعد المقرر للفاينل حتى الآن من المعهد: 2 / 1 / 2027";
-      }
-    }
-
-    function renderFinalsClosedCard() {
-      const c = getCountdownParts();
-
-      appEl.innerHTML = `
-        ${renderPrefAndIosStrip()}
-
-        <div class="clean-card rounded-2xl p-5 sm:p-6 bg-[#071124] text-white border-[#071124] space-y-5">
-          <div class="space-y-1.5">
-            <span class="inline-block px-2.5 py-0.5 rounded-md text-[11px] font-black bg-emerald-500/20 text-emerald-300">
-              تم الانتهاء من امتحانات الميدتيرم
-            </span>
-            <h1 class="text-xl sm:text-2xl font-black text-white">
-              تم الانتهاء من امتحانات الميدتيرم
-            </h1>
-            <p class="text-xs sm:text-sm text-slate-200 leading-relaxed font-semibold">
-              تم إغلاق صفحة أسئلة الميدتيرم، ونشوفكم في <span class="text-amber-300 font-black">مراجعات الفاينل إن شاء الله</span>. المعاد المقرر للفاينل حتى الآن من المعهد هو <strong class="text-white">2 / 1 / 2027</strong>.
-            </p>
-          </div>
-
-          <div class="grid grid-cols-4 gap-2 text-center" dir="ltr">
-            <div class="bg-white/10 rounded-xl py-2 px-1">
-              <div id="cd-days" class="text-base sm:text-xl font-black text-amber-300">${pad2(c.days)}</div>
-              <div class="text-[10px] font-bold text-slate-300">يوم</div>
-            </div>
-            <div class="bg-white/10 rounded-xl py-2 px-1">
-              <div id="cd-hours" class="text-base sm:text-xl font-black text-white">${pad2(c.hours)}</div>
-              <div class="text-[10px] font-bold text-slate-300">ساعة</div>
-            </div>
-            <div class="bg-white/10 rounded-xl py-2 px-1">
-              <div id="cd-minutes" class="text-base sm:text-xl font-black text-white">${pad2(c.minutes)}</div>
-              <div class="text-[10px] font-bold text-slate-300">دقيقة</div>
-            </div>
-            <div class="bg-white/10 rounded-xl py-2 px-1">
-              <div id="cd-seconds" class="text-base sm:text-xl font-black text-amber-300">${pad2(c.seconds)}</div>
-              <div class="text-[10px] font-bold text-slate-300">ثانية</div>
-            </div>
-          </div>
-
-          <div id="cd-status" class="text-[11px] font-bold text-slate-300">
-            ${c.expired ? "بدأ موعد امتحانات الفاينل (2 / 1 / 2027)" : "الموعد المقرر للفاينل حتى الآن من المعهد: 2 / 1 / 2027"}
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <button type="button" data-go-tab="lectures" class="clean-card rounded-2xl p-4 text-right hover:bg-slate-50 transition cursor-pointer space-y-1">
-            <div class="text-sm font-black text-[#071124]">📚 ملخصات المحاضرات</div>
-            <div class="text-xs text-slate-500">متابعة المحاضرات أول بأول</div>
-          </button>
-
-          <button type="button" data-go-tab="assignments" class="clean-card rounded-2xl p-4 text-right hover:bg-slate-50 transition cursor-pointer space-y-1">
-            <div class="text-sm font-black text-[#071124]">📝 التكليفات</div>
-            <div class="text-xs text-slate-500">الشيتات والأبحاث والمناقشات</div>
-          </button>
-
-          <button type="button" data-go-tab="weekly" class="clean-card rounded-2xl p-4 text-right hover:bg-slate-50 transition cursor-pointer space-y-1">
-            <div class="text-sm font-black text-[#071124]">🎯 الأسئلة الأسبوعية</div>
-            <div class="text-xs text-slate-500">مراجعة أسبوعية قبل الفاينل</div>
-          </button>
-        </div>
-      `;
-
-      bindPrefAndIosStrip();
-      document.querySelectorAll("[data-go-tab]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          selectedLectureId = null;
-          state.activeTab = btn.getAttribute("data-go-tab");
-          state.quizView = "setup";
-          render();
-          window.scrollTo({ top: 0, behavior: "smooth" });
-        });
-      });
-    }
-
-    // =====================================================================
-    // 9. محرك حل الأسئلة والنتيجة
-    // =====================================================================
-    function getActiveQuizTitle() {
-      const pack = liveStore.weeklyQuizzes.find((p) => p.id === state.selectedWeeklyId);
-      return pack ? pack.title : "الأسئلة الأسبوعية";
-    }
-
-    function calculateResult() {
-      let correct = 0;
-      let wrong = 0;
-      let unanswered = 0;
-      const wrongIds = [];
-
-      state.questions.forEach((q) => {
-        const ans = state.answers[q.id];
-        if (ans === undefined) {
-          unanswered += 1;
-          wrongIds.push(q.id);
-        } else if (ans === q.correctAnswer) {
-          correct += 1;
-        } else {
-          wrong += 1;
-          wrongIds.push(q.id);
-        }
-      });
-
-      const total = state.questions.length;
-      const pct = total > 0 ? Math.round((correct / total) * 100) : 0;
-
-      let grade = "يحتاج مراجعة";
-      let gradeCls = "bg-rose-100 text-rose-800";
-      if (pct >= 85) {
-        grade = "امتياز";
-        gradeCls = "bg-emerald-100 text-emerald-800";
-      } else if (pct >= 75) {
-        grade = "جيد جداً";
-        gradeCls = "bg-indigo-100 text-indigo-800";
-      } else if (pct >= 60) {
-        grade = "جيد";
-        gradeCls = "bg-amber-100 text-amber-900";
-      } else if (pct >= 50) {
-        grade = "مقبول";
-        gradeCls = "bg-orange-100 text-orange-900";
-      }
-
-      return { correct, wrong, unanswered, total, pct, grade, gradeCls, wrongIds };
-    }
-
-    function renderQuizEngine() {
-      const q = state.questions[state.currentIdx];
-      if (!q) {
-        state.quizView = "setup";
-        render();
-        return;
-      }
-
-      const quizTitle = getActiveQuizTitle();
-      const total = state.questions.length;
-      const chosen = state.answers[q.id];
-      const isInstant = state.gradingMode === "instant";
-      const isLocked = isInstant && Boolean(state.locked[q.id]);
-      const letters = ["أ", "ب", "ج", "د"];
-
-      appEl.innerHTML = `
-        <div class="clean-card rounded-2xl px-4 py-2.5 flex items-center justify-between gap-2 text-xs">
-          <div class="flex items-center gap-2">
-            <button type="button" id="exit-quiz-btn" class="px-2.5 py-1 rounded-lg font-black bg-slate-100 text-slate-800 cursor-pointer">✕ إنهاء</button>
-            <span class="font-black text-[#071124]">سؤال ${state.currentIdx + 1} / ${total}</span>
-          </div>
-          <button type="button" id="toggle-instant-live" class="px-2.5 py-1 rounded-lg font-extrabold border cursor-pointer ${
-            isInstant ? "bg-emerald-50 text-emerald-900 border-emerald-200" : "bg-slate-50 text-slate-600 border-slate-200"
-          }">
-            ${isInstant ? "تصحيح فوري: مفعل" : "تصحيح فوري"}
-          </button>
-        </div>
-
-        <div class="clean-card rounded-2xl p-4 sm:p-6 space-y-5">
-          <div class="text-[11px] font-bold text-slate-400">${escapeHtml(quizTitle)}</div>
-          <h2 class="text-sm sm:text-lg font-black text-[#071124] leading-relaxed">${escapeHtml(q.question)}</h2>
-
-          <div class="space-y-2">
-            ${q.options
-              .map((opt, idx) => {
-                const isSelected = chosen === opt;
-                let cls = "border-slate-200 bg-white text-slate-800";
-                let badge = "";
-
-                if (isInstant && chosen !== undefined) {
-                  if (opt === q.correctAnswer) {
-                    cls = "border-emerald-500 bg-emerald-50 text-emerald-950";
-                    badge = `<span class="text-[11px] font-black text-emerald-700">صحيح ✓</span>`;
-                  } else if (isSelected) {
-                    cls = "border-rose-500 bg-rose-50 text-rose-950";
-                    badge = `<span class="text-[11px] font-black text-rose-700">✕</span>`;
-                  } else {
-                    cls = "border-slate-100 bg-slate-50 text-slate-400";
-                  }
-                } else if (isSelected) {
-                  cls = "border-[#071124] bg-slate-50 text-[#071124]";
-                  badge = `<span class="text-[11px] font-black text-[#071124]">✓</span>`;
-                }
-
-                const prefix = q.section === "mcq" ? `${letters[idx] || idx + 1} - ` : "";
-
-                return `
-                  <button
-                    type="button"
-                    ${isLocked ? "disabled" : ""}
-                    data-choose="${encodeURIComponent(opt)}"
-                    class="choice-btn w-full text-right p-3.5 rounded-xl border-2 flex items-center justify-between gap-3 ${
-                      isLocked ? "cursor-not-allowed" : "cursor-pointer"
-                    } ${cls}"
-                  >
-                    <span class="font-bold text-xs sm:text-sm">${prefix}${escapeHtml(opt)}</span>
-                    ${badge}
-                  </button>
-                `;
-              })
-              .join("")}
-          </div>
-
-          ${
-            isInstant && chosen !== undefined
-              ? `<div class="p-3.5 rounded-xl border text-xs leading-relaxed ${
-                  chosen === q.correctAnswer
-                    ? "bg-emerald-50 border-emerald-200 text-emerald-950"
-                    : "bg-amber-50 border-amber-200 text-amber-950"
-                }">
-                  <div class="font-black mb-0.5">
-                    ${chosen === q.correctAnswer ? "إجابة صحيحة ✓" : `الصحيح: (${escapeHtml(q.correctAnswer)})`}
-                  </div>
-                  <div>${escapeHtml(q.explanation || "")}</div>
-                </div>`
-              : ""
-          }
-
-          <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-            <button
-              type="button"
-              id="prev-q-btn"
-              ${state.currentIdx === 0 ? "disabled" : ""}
-              class="px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-200 text-slate-700 disabled:opacity-40 cursor-pointer"
-            >
-              → السابق
-            </button>
-
-            <div class="flex items-center gap-2">
-              ${
-                state.currentIdx < total - 1
-                  ? `<button type="button" id="next-q-btn" class="px-4 py-2 rounded-xl text-xs font-black bg-[#071124] text-white cursor-pointer">التالي ←</button>`
-                  : ""
-              }
-              <button type="button" id="submit-exam-btn" class="px-4 py-2 rounded-xl text-xs font-black bg-emerald-600 text-white cursor-pointer">
-                تسليم ✓
-              </button>
-            </div>
-          </div>
-        </div>
-      `;
-
-      document.getElementById("exit-quiz-btn").addEventListener("click", () => {
-        state.quizView = "setup";
-        render();
-      });
-
-      document.querySelectorAll("[data-choose]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          if (isInstant && state.locked[q.id]) {
-            showToast("تم تثبيت إجابة هذا السؤال");
-            return;
-          }
-          state.answers[q.id] = decodeURIComponent(btn.getAttribute("data-choose"));
-          if (state.gradingMode === "instant") state.locked[q.id] = true;
-          updateProgressBar();
-          renderQuizEngine();
-        });
-      });
-
-      document.getElementById("toggle-instant-live").addEventListener("click", () => {
-        state.gradingMode = state.gradingMode === "instant" ? "end" : "instant";
-        if (state.gradingMode === "instant") {
-          Object.keys(state.answers).forEach((qid) => {
-            state.locked[qid] = true;
+    });
+
+    document.querySelectorAll(".emoji-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const emoji = btn.dataset.emoji;
+        spawnFloatingEmoji(emoji);
+        if (currentRoomId && currentUser) {
+          await addDoc(collection(db, "rooms", currentRoomId, "reactions"), {
+            emoji,
+            senderId: currentUser.uid,
+            createdAt: serverTimestamp()
           });
         }
-        renderQuizEngine();
-      });
-
-      const prevBtn = document.getElementById("prev-q-btn");
-      if (prevBtn) {
-        prevBtn.addEventListener("click", () => {
-          if (state.currentIdx > 0) {
-            state.currentIdx -= 1;
-            renderQuizEngine();
-          }
-        });
-      }
-
-      const nextBtn = document.getElementById("next-q-btn");
-      if (nextBtn) {
-        nextBtn.addEventListener("click", () => {
-          if (state.currentIdx < total - 1) {
-            state.currentIdx += 1;
-            renderQuizEngine();
-          }
-        });
-      }
-
-      document.getElementById("submit-exam-btn").addEventListener("click", () => {
-        state.resultFilter = "all";
-        state.quizView = "result";
-        render();
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      });
-    }
-
-    function renderResultEngine() {
-      const quizTitle = getActiveQuizTitle();
-      const res = calculateResult();
-
-      const filtered = state.questions.filter((q) => {
-        const ok = state.answers[q.id] === q.correctAnswer;
-        if (state.resultFilter === "wrong") return !ok;
-        if (state.resultFilter === "correct") return ok;
-        return true;
-      });
-
-      appEl.innerHTML = `
-        <div class="clean-card rounded-2xl p-5 space-y-4">
-          <div class="flex items-center justify-between gap-3">
-            <div>
-              <span class="px-2.5 py-0.5 rounded-md text-xs font-black ${res.gradeCls}">${res.grade}</span>
-              <h2 class="text-base sm:text-xl font-black text-[#071124] mt-1">${escapeHtml(quizTitle)}</h2>
-            </div>
-            <div class="bg-[#071124] text-white rounded-xl px-4 py-2 text-center">
-              <div class="text-xl font-black text-amber-400">${res.pct}%</div>
-              <div class="text-[11px] font-bold">${res.correct}/${res.total}</div>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-3 gap-2 text-center text-xs">
-            <div class="p-2.5 rounded-xl bg-emerald-50 text-emerald-900 font-black">صحيحة: ${res.correct}</div>
-            <div class="p-2.5 rounded-xl bg-rose-50 text-rose-900 font-black">خاطئة: ${res.wrong}</div>
-            <div class="p-2.5 rounded-xl bg-slate-100 text-slate-700 font-black">لم تُجب: ${res.unanswered}</div>
-          </div>
-
-          <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
-            ${
-              res.wrongIds.length > 0
-                ? `<button type="button" id="retry-wrong-btn" class="px-3.5 py-2 rounded-xl text-xs font-black bg-rose-100 text-rose-900 cursor-pointer">مراجعة الأخطاء (${res.wrongIds.length})</button>`
-                : ""
-            }
-            <button type="button" id="back-to-setup-btn" class="px-4 py-2 rounded-xl text-xs font-black bg-[#071124] text-white cursor-pointer">العودة للقائمة</button>
-          </div>
-        </div>
-
-        <div class="clean-card rounded-2xl p-4 sm:p-5 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="text-sm font-black text-[#071124]">مراجعة الإجابات</h3>
-            <div class="flex gap-1.5">
-              ${[
-                { id: "all", label: "الكل" },
-                { id: "wrong", label: "الأخطاء" },
-                { id: "correct", label: "الصحيحة" }
-              ]
-                .map(
-                  (t) => `<button type="button" data-rfilter="${t.id}" class="px-2.5 py-1 rounded-lg text-xs font-extrabold border cursor-pointer ${
-                    state.resultFilter === t.id ? "bg-[#071124] text-white border-[#071124]" : "bg-slate-50 text-slate-700 border-slate-200"
-                  }">${t.label}</button>`
-                )
-                .join("")}
-            </div>
-          </div>
-
-          <div class="space-y-2.5">
-            ${filtered
-              .map((q) => {
-                const userAns = state.answers[q.id];
-                const ok = userAns === q.correctAnswer;
-                return `
-                  <div class="p-3.5 rounded-xl border ${ok ? "border-emerald-200 bg-emerald-50/30" : "border-rose-200 bg-rose-50/30"} space-y-1.5 text-xs">
-                    <div class="font-black text-[#071124]">${escapeHtml(q.question)}</div>
-                    <div class="font-bold">إجابتك: <span class="${ok ? "text-emerald-700" : "text-rose-700"}">${userAns !== undefined ? escapeHtml(userAns) : "لم يتم الاختيار"}</span></div>
-                    <div class="font-bold text-emerald-800">الإجابة الصحيحة: ${escapeHtml(q.correctAnswer)}</div>
-                    ${q.explanation ? `<div class="text-slate-600 pt-1 border-t border-slate-200/60">${escapeHtml(q.explanation)}</div>` : ""}
-                  </div>
-                `;
-              })
-              .join("")}
-          </div>
-        </div>
-      `;
-
-      const retryWrongBtn = document.getElementById("retry-wrong-btn");
-      if (retryWrongBtn) {
-        retryWrongBtn.addEventListener("click", () => {
-          const wrongSet = new Set(res.wrongIds);
-          state.questions = state.questions.filter((q) => wrongSet.has(q.id));
-          state.currentIdx = 0;
-          state.answers = {};
-          state.locked = {};
-          state.quizView = "quiz";
-          render();
-          window.scrollTo({ top: 0, behavior: "smooth" });
-        });
-      }
-
-      document.getElementById("back-to-setup-btn").addEventListener("click", () => {
-        state.quizView = "setup";
-        render();
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      });
-
-      document.querySelectorAll("[data-rfilter]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          state.resultFilter = btn.getAttribute("data-rfilter");
-          renderResultEngine();
-        });
-      });
-    }
-
-    // =====================================================================
-    // 10. التشغيل الرئيسي
-    // =====================================================================
-    function render() {
-      updateNavTabs();
-      updateProgressBar();
-
-      if (state.activeTab === "alerts") {
-        renderAlertsTab();
-      } else if (state.activeTab === "lectures") {
-        renderLecturesTab();
-      } else if (state.activeTab === "assignments") {
-        renderAssignmentsTab();
-      } else if (state.activeTab === "weekly") {
-        if (state.quizView === "quiz") renderQuizEngine();
-        else if (state.quizView === "result") renderResultEngine();
-        else renderWeeklySetup();
-      } else if (state.activeTab === "midterm") {
-        renderFinalsClosedCard();
-        updateCountdownDOM();
-      }
-    }
-
-    document.querySelectorAll(".nav-tab").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        selectedLectureId = null;
-        state.activeTab = btn.getAttribute("data-tab");
-        state.quizView = "setup";
-        render();
-        window.scrollTo({ top: 0, behavior: "smooth" });
       });
     });
-
-    document.getElementById("refresh-db-btn").addEventListener("click", () => {
-      loadFromSupabase(true);
-    });
-
-    document.getElementById("toast-close").addEventListener("click", () => {
-      document.getElementById("toast-box").classList.add("hidden");
-    });
-
-    loadFromSupabase(false);
-    setInterval(updateCountdownDOM, 1000);
   </script>
 </body>
 </html>
