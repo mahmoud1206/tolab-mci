@@ -110,6 +110,7 @@
         <div>مسار الشبكة: <span id="transportModeLabel" class="font-mono text-violet-300">TURN فقط</span></div>
         <div>حالة ICE: <span id="iceStateLabel" class="font-mono text-amber-300">new</span></div>
         <div>الإشارة: <span id="sigStateLabel" class="font-mono text-sky-300">stable</span></div>
+        <div>مرشحات ICE: <span id="iceCountLabel" class="font-mono text-fuchsia-300">0 / 0</span></div>
         <div>حالة الفيديو: <span id="videoDiagLabel" class="font-mono text-slate-400">بانتظار إطارات</span></div>
       </div>
 
@@ -231,6 +232,7 @@
     const transportModeLabel = document.getElementById("transportModeLabel");
     const iceStateLabel = document.getElementById("iceStateLabel");
     const sigStateLabel = document.getElementById("sigStateLabel");
+    const iceCountLabel = document.getElementById("iceCountLabel");
     const videoDiagLabel = document.getElementById("videoDiagLabel");
     const hostControls = document.getElementById("hostControls");
     const viewerBadge = document.getElementById("viewerBadge");
@@ -259,10 +261,22 @@
     let remoteDescriptionSet = false;
     let appliedOfferSdp = null;
     let appliedAnswerSdp = null;
+    let sentCandidatesCount = 0;
+    let recvCandidatesCount = 0;
     let unsubRoom = null;
     let unsubMessages = null;
     let unsubReactions = null;
     let unsubRemoteCandidates = null;
+
+    function updateIceCounts() {
+      iceCountLabel.textContent = `${sentCandidatesCount} / ${recvCandidatesCount}`;
+    }
+
+    function resetIceCounts() {
+      sentCandidatesCount = 0;
+      recvCandidatesCount = 0;
+      updateIceCounts();
+    }
 
     function buildRtcConfig() {
       return {
@@ -319,18 +333,20 @@
         try {
           await pc.addIceCandidate(new RTCIceCandidate(cand));
         } catch (e) {
-          console.error(e);
+          console.error("addIceCandidate error:", e);
         }
       }
     }
 
     async function handleIncomingCandidate(pc, candData) {
+      recvCandidatesCount += 1;
+      updateIceCounts();
       if (!pc) return;
       if (remoteDescriptionSet && pc.remoteDescription) {
         try {
           await pc.addIceCandidate(new RTCIceCandidate(candData));
         } catch (e) {
-          console.error(e);
+          console.error("addIceCandidate error:", e);
         }
       } else {
         pendingCandidates.push(candData);
@@ -434,6 +450,7 @@
       }
       forceTurnOnly = Boolean(forceRelayToggle.checked);
       transportModeLabel.textContent = forceTurnOnly ? "TURN فقط (relay)" : "تلقائي (STUN + TURN)";
+      resetIceCounts();
 
       currentRoomId = roomId;
       isHost = hostFlag;
@@ -522,6 +539,7 @@
       pendingCandidates = [];
       remoteDescriptionSet = false;
       appliedAnswerSdp = null;
+      resetIceCounts();
 
       peerConnection = new RTCPeerConnection(buildRtcConfig());
       attachIceListeners(peerConnection);
@@ -530,7 +548,13 @@
       const candidatesCol = collection(roomRef, "hostCandidates");
       peerConnection.onicecandidate = async (event) => {
         if (event.candidate) {
-          await addDoc(candidatesCol, event.candidate.toJSON());
+          sentCandidatesCount += 1;
+          updateIceCounts();
+          try {
+            await addDoc(candidatesCol, event.candidate.toJSON());
+          } catch (e) {
+            console.error("host candidate write error:", e);
+          }
         }
       };
 
@@ -563,6 +587,7 @@
       }
       pendingCandidates = [];
       remoteDescriptionSet = false;
+      resetIceCounts();
 
       peerConnection = new RTCPeerConnection(buildRtcConfig());
       attachIceListeners(peerConnection);
@@ -606,7 +631,13 @@
       const viewerCandidatesCol = collection(roomRef, "viewerCandidates");
       peerConnection.onicecandidate = async (event) => {
         if (event.candidate) {
-          await addDoc(viewerCandidatesCol, event.candidate.toJSON());
+          sentCandidatesCount += 1;
+          updateIceCounts();
+          try {
+            await addDoc(viewerCandidatesCol, event.candidate.toJSON());
+          } catch (e) {
+            console.error("viewer candidate write error:", e);
+          }
         }
       };
 
@@ -685,6 +716,7 @@
       inboundStream = null;
       pendingCandidates = [];
       remoteDescriptionSet = false;
+      resetIceCounts();
       remoteVideo.srcObject = null;
       placeholderOverlay.classList.remove("hidden");
       startShareBtn.disabled = false;
